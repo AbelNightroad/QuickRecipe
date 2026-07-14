@@ -1,0 +1,70 @@
+# Architecture
+
+Cooking Recipes Manager for Android. Manual add + website import, 2-column
+grid sorted by Name/Cuisine, two themes (Nord, Catppuccin) switchable in
+Settings, dark/light toggle on main, and JSON backup export/import. TDD.
+
+## Stack
+
+- **Kotlin 2.2** + **Jetpack Compose** (Material3, Compose BOM 2025.10).
+- **Room 2.8** persistence; **KSP** for Room codegen.
+- **DataStore (Preferences)** for theme/mode settings.
+- **jsoup** + **kotlinx-serialization** for website import and backup JSON.
+- Tests: **JUnit4**, **Robolectric** (Room/DAO), **turbine**, **kotlinx-coroutines-test**.
+
+## Directory layout
+
+```
+app/src/main/java/com/example/quickcooking/
+  MainActivity.kt                 # sets Compose content to QuickCookingApp
+  QuickCookingApplication.kt      # provides repository/prefs/importer singletons
+  domain/                        # Recipe, Cuisine (value types + validation)
+  data/
+    db/                        # RecipeEntity, RecipeDao, RecipeMappers, SortKey, AppDatabase
+    import/                    # RecipeImporter (iface), JsonLdRecipeImporter, ImportException
+    repository/                # RecipeRepository (iface), RoomRecipeRepository, FakeRecipeRepository
+    settings/                 # UserPreferences, UserPreferencesRepository, FakeUserPreferencesRepository
+    backup/                   # BackupSerializer (JSON <-> List<Recipe>)
+  theme/                        # Theme (sealed iface), NordTheme, CatppuccinTheme (one file each)
+  ui/
+    theme/AppTheme.kt        # resolveColorScheme + AppTheme composable
+    QuickCookingApp.kt        # state-based nav (sealed Screen), wires ViewModels
+    QuickCookingViewModelFactory.kt
+    main/                       # MainScreen, MainViewModel
+    settings/                  # SettingsScreen, SettingsViewModel
+    recipe/                    # RecipeScreen, RecipeEditViewModel, RecipeEditState
+```
+
+## Key types
+
+- `Recipe` (`domain`) — `id, title, ingredients, steps, cuisine, sourceUrl, createdAt, updatedAt`; `validate()` rejects blank title/ingredients/steps.
+- `Cuisine` — enum `CHINESE|THAI|JAPANESE|OTHER`, `fromDisplayName` (case-insensitive -> OTHER).
+- `Theme` (`theme/Theme.kt`) — sealed interface with `light`/`dark` `ColorScheme`; `availableThemes` + `themeByName`. Add a theme = new file implementing `Theme`.
+- `RecipeRepository` — `recipes(sortKey)`, `getById`, `insert`, `update`, `delete`, `exportBackup`, `importBackup` (all `Result`-based).
+- `UserPreferencesRepository` — `userPreferences: Flow<UserPreferences>`; `setTheme`, `setDarkMode`.
+
+## Control / data flow
+
+- **Main grid**: `MainViewModel.recipes` = `repository.recipes(sortKey).stateIn(...)`. `MainScreen` renders a 2-column `LazyVerticalGrid`; sort chips switch `SortKey`; dark toggle calls `prefs.setDarkMode`.
+- **Add/edit**: `RecipeScreen` + `RecipeEditViewModel`. Manual fields or `importFromUrl()` (injected `fetchHtml` + `JsonLdRecipeImporter`). Save inserts (new) or updates (edit).
+- **Web import**: `JsonLdRecipeImporter.parse(html, url)` extracts schema.org `Recipe` from `<script type=application/ld+json>` (incl. `@graph`).
+- **Backup**: `BackupSerializer` <-> JSON; `RoomRecipeRepository.exportBackup()` reads all rows; `importBackup()` replaces the collection (`deleteAll` + insert).
+- **Theme/mode**: `UserPreferencesRepository` -> `AppTheme` recomposes `MaterialTheme` colors.
+
+## Navigation
+
+No Navigation component. `QuickCookingApp` holds a `Screen` (`Main`/`Settings`/`Recipe`) in `rememberSaveable` with a `Saver`; `BackHandler` returns to `Main`. ViewModels are supplied via `QuickCookingViewModelFactory` bound to `QuickCookingApplication`.
+
+## Testing notes
+
+- Unit tests cover domain, `BackupSerializer`, `JsonLdRecipeImporter`, and the three ViewModels (using `FakeRecipeRepository`/`FakeUserPreferencesRepository`).
+- DAO/repository tests use **Robolectric** + in-memory Room.
+- **Environment gotcha**: the toolchain runs on **JDK 26**. Robolectric's bundled ASM rejects class version 70, so the Robolectric-backed tests (`RecipeDaoTest`, `RoomRecipeRepositoryTest`) fail to *instrument* here. They compile and pass under a JDK <= 21. All non-Robolectric unit tests pass on JDK 26.
+- Kotlin bytecode is pinned to JVM 17 (`app/build.gradle.kts`) for Robolectric compatibility.
+- The Kotlin serialization **compiler plugin** is applied (not just the runtime lib) so `@Serializable` backup DTOs get serializers.
+
+## Entry points
+
+- `MainActivity` -> `QuickCookingApp` (Main grid).
+- Settings (top bar) -> `SettingsScreen` (theme dropdown, dark switch, backup export/import).
+- FAB -> `RecipeScreen` (add/edit + URL import).

@@ -1,0 +1,62 @@
+package com.example.quickcooking.data.backup
+
+import com.example.quickcooking.domain.Cuisine
+import com.example.quickcooking.domain.Recipe
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.time.Instant
+
+private const val BACKUP_VERSION = 1
+
+@Serializable
+private data class BackupRecipe(
+    val title: String,
+    val ingredients: List<String>,
+    val steps: List<String>,
+    val cuisine: String,
+    val sourceUrl: String?,
+)
+
+@Serializable
+private data class BackupFile(
+    val version: Int = BACKUP_VERSION,
+    val recipes: List<BackupRecipe>,
+)
+
+/**
+ * Serializes the collection to/from JSON for backup export/import.
+ */
+object BackupSerializer {
+    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
+
+    fun serialize(recipes: List<Recipe>): String {
+        val file = BackupFile(
+            recipes = recipes.map {
+                BackupRecipe(
+                    title = it.title,
+                    ingredients = it.ingredients,
+                    steps = it.steps,
+                    cuisine = it.cuisine.displayName,
+                    sourceUrl = it.sourceUrl,
+                )
+            },
+        )
+        return json.encodeToString(file)
+    }
+
+    fun deserialize(text: String): List<Recipe> {
+        val file = json.decodeFromString<BackupFile>(text)
+        return file.recipes.map {
+            Recipe(
+                title = it.title,
+                ingredients = it.ingredients,
+                steps = it.steps,
+                cuisine = Cuisine.fromDisplayName(it.cuisine),
+                sourceUrl = it.sourceUrl,
+                createdAt = Instant.now(),
+                updatedAt = Instant.now(),
+            )
+        }
+    }
+}
