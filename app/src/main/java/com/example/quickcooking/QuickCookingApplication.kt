@@ -3,8 +3,11 @@ package com.example.quickcooking
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.example.quickcooking.data.db.AppDatabase
+import com.example.quickcooking.data.import.InstagramRecipeImporter
 import com.example.quickcooking.data.import.JsonLdRecipeImporter
 import com.example.quickcooking.data.import.RecipeImporter
+import com.example.quickcooking.data.import.RoutingRecipeImporter
+import com.example.quickcooking.data.import.isInstagramUrl
 import com.example.quickcooking.data.repository.RecipeRepository
 import com.example.quickcooking.data.repository.RoomRecipeRepository
 import com.example.quickcooking.data.settings.UserPreferencesRepository
@@ -24,5 +27,12 @@ class QuickCookingApplication : Application() {
         UserPreferencesRepository(dataStore)
     }
 
-    val recipeImporter: RecipeImporter by lazy { JsonLdRecipeImporter() }
+    val recipeImporter: RecipeImporter by lazy {
+        RoutingRecipeImporter(
+            default = JsonLdRecipeImporter(),
+            routes = listOf(
+                { url: String -> isInstagramUrl(url) } to InstagramRecipeImporter(),
+            ),
+        )
+    }
 }

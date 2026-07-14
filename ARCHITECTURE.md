@@ -47,7 +47,7 @@ app/src/main/java/com/example/quickcooking/
 
 - **Main grid**: `MainViewModel.recipes` = `repository.recipes(sortKey).stateIn(...)`. `MainScreen` renders a 2-column `LazyVerticalGrid`; sort chips switch `SortKey`; dark toggle calls `prefs.setDarkMode`.
 - **Add/edit**: `RecipeScreen` + `RecipeEditViewModel`. Manual fields or `importFromUrl()` (injected `fetchHtml` + `JsonLdRecipeImporter`). Save inserts (new) or updates (edit).
-- **Web import**: `JsonLdRecipeImporter.parse(html, url)` extracts schema.org `Recipe` from `<script type=application/ld+json>` (incl. `@graph`).
+- **Web import**: `RecipeImporter.parse(html, url)` is routed by `RoutingRecipeImporter` — Instagram URLs go to `InstagramRecipeImporter` (caption split into ingredients/steps), everything else to `JsonLdRecipeImporter` (schema.org `Recipe` from `<script type=application/ld+json>`, incl. `@graph`). Missing data throws `ImportException`, surfaced as an error in `RecipeScreen`.
 - **Backup**: `BackupSerializer` <-> JSON; `RoomRecipeRepository.exportBackup()` reads all rows; `importBackup()` replaces the collection (`deleteAll` + insert).
 - **Theme/mode**: `UserPreferencesRepository` -> `AppTheme` recomposes `MaterialTheme` colors.
 
@@ -68,3 +68,6 @@ No Navigation component. `QuickCookingApp` holds a `Screen` (`Main`/`Settings`/`
 - `MainActivity` -> `QuickCookingApp` (Main grid).
 - Settings (top bar) -> `SettingsScreen` (theme dropdown, dark switch, backup export/import).
 - FAB -> `RecipeScreen` (add/edit + URL import).
+## Commit conventions
+
+- Never add `Co-Authored-By` trailer lines (e.g. `Co-Authored-By: Claude ...`) to commit messages. Commit as the human author only.
