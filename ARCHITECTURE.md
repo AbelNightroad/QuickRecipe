@@ -67,7 +67,7 @@ No Navigation component. `QuickCookingApp` holds a `Screen` (`Main`/`Settings`/`
 ## Entry points
 
 - `MainActivity` -> `QuickCookingApp` (Main grid).
-- Settings (top bar) -> `SettingsScreen` (theme dropdown, dark switch, backup export/import via paste or JSON file picker).
+- Settings (top bar) -> `SettingsScreen` (theme dropdown, backup Export/Import side-by-side, About card). Dark mode is toggled from the Main grid, not Settings.
 - FAB -> `RecipeScreen` (blank add form; re-opening always starts blank). Tapping a card -> read-only details with an edit button.
 ## Commit conventions
 
@@ -76,8 +76,10 @@ No Navigation component. `QuickCookingApp` holds a `Screen` (`Main`/`Settings`/`
 
 ## UI conventions
 
+- **Cuisine chips**: each cuisine string maps deterministically to an accent color via `ui/CuisineColors.kt` (`cuisineColor`), used on list cards and recipe details.
+- **App icon**: adaptive `ic_launcher` foreground/background; foreground art is `cookbook_app.png` rasterized per density under `res/mipmap-*`.
 - **Icons**: Octicons (`compose.icons.Octicons`, e.g. `Octicons.Gear16`, `Octicons.Plus16`, `Octicons.Share16`, `Octicons.Trash16`, `Octicons.Pencil16`, `Octicons.Image16`) is used app-wide. Material icons are reserved for standard system affordances (back, check/save).
 - **Main grid**: `FloatingActionButton` (+) adds a recipe; grid has bottom padding so the FAB never overlaps cards. Recipe cards show an optional image cover (160.dp, same size as details); long-press opens a context `DropdownMenu` anchored at the touch point with **Share** (plain-text `Intent`) and **Delete** (confirm dialog).
 - **Recipe details**: App Bar shows the title; no duplicate title below the cover image. In edit mode, tapping the cover image (or a "Set cover image" button when none) opens a dialog to enter an image URL.
-- **Settings**: backup = Export (writes JSON to `cacheDir`, shared via `FileProvider`) + Import from a picked JSON file. No paste-JSON field.
+- **Settings**: backup = Export (writes JSON to `cacheDir`, shared via `FileProvider`) + Import from a picked JSON file, shown as two side-by-side buttons (no paste-JSON field). Sections (Appearance, Backup, About) are `Card`s.
 - **Share**: `Recipe.toShareText()` builds a plain-text summary (title, cuisine, source, ingredients, numbered steps).

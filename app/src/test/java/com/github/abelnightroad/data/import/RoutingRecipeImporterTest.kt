@@ -17,16 +17,12 @@ class RoutingRecipeImporterTest {
 
     @Test
     fun `routes instagram urls to the instagram importer`() = runTest {
-        val html = """
-            <html><head>
-            <meta property="og:description" content='chef on Instagram: "Eggs
-            Method:
-            Fry"' />
-            </head><body></body></html>
-        """.trimIndent()
+        val html = reelHtml("chef", "My Egg Recipe\nEggs\nMethod:\nFry")
 
         val recipe = router.parse(html, "https://www.instagram.com/reel/abc")
-        assertEquals("Instagram reel", recipe.title)
+        assertEquals("My Egg Recipe", recipe.title)
+        assertEquals(listOf("Eggs"), recipe.ingredients)
+        assertEquals(listOf("Fry"), recipe.steps)
     }
 
     @Test
@@ -50,5 +46,16 @@ class RoutingRecipeImporterTest {
         } catch (e: ImportException) {
             // expected
         }
+    }
+
+    private fun reelHtml(username: String, caption: String): String {
+        val escaped = caption.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+        return """
+            <html><head>
+            <meta property="og:title" content="$username on Instagram" />
+            <meta property="og:description" content="$username on Instagram: &quot;$caption&quot;" />
+            <script type="application/ld+json">{"username":"$username","caption":"$escaped"}</script>
+            </head><body></body></html>
+        """.trimIndent()
     }
 }

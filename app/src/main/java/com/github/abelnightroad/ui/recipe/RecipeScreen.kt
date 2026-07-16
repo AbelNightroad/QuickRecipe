@@ -19,9 +19,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import com.github.abelnightroad.ui.cuisineColor
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -107,7 +110,14 @@ fun RecipeScreen(
 
             if (state.readOnly) {
                 if (state.cuisine.isNotBlank()) {
-                    SuggestionChip(onClick = { }, label = { Text(state.cuisine) })
+                    SuggestionChip(
+                        onClick = { },
+                        label = { Text(state.cuisine) },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = cuisineColor(state.cuisine),
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    )
                 }
                 if (state.sourceUrl.isNotBlank()) {
                     Text("Source: ${state.sourceUrl}", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)

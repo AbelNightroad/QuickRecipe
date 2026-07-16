@@ -38,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -55,6 +56,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import com.github.abelnightroad.data.db.SortKey
 import com.github.abelnightroad.domain.Recipe
+import com.github.abelnightroad.ui.cuisineColor
 
 private val COVER_SIZE = 160.dp
 
@@ -217,6 +219,10 @@ private fun RecipeCard(
                     SuggestionChip(
                         onClick = { },
                         label = { Text(recipe.cuisine) },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = cuisineColor(recipe.cuisine),
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }

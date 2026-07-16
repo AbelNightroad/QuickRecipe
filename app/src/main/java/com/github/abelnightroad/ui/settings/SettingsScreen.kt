@@ -12,14 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -88,40 +88,67 @@ fun SettingsScreen(
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxWidth().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text("Dark mode")
-                Switch(checked = prefs.isDarkMode, onCheckedChange = viewModel::setDarkMode)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("Appearance", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                    ThemeDropdown(
+                        selected = prefs.themeName,
+                        expanded = themeExpanded,
+                        onExpandedChange = { themeExpanded = it },
+                        onSelect = viewModel::setTheme,
+                    )
+                }
             }
 
-            ThemeDropdown(
-                selected = prefs.themeName,
-                expanded = themeExpanded,
-                onExpandedChange = { themeExpanded = it },
-                onSelect = viewModel::setTheme,
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Backup", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-                Button(onClick = { viewModel.exportBackup() }) {
-                    Text("Export backup")
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("Backup", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                    val filePicker = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.GetContent(),
+                        onResult = { uri ->
+                            uri ?: return@rememberLauncherForActivityResult
+                            val text = context.contentResolver.openInputStream(uri)
+                                ?.bufferedReader().use { it?.readText() } ?: return@rememberLauncherForActivityResult
+                            viewModel.importBackup(text)
+                        },
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Button(
+                            onClick = { viewModel.exportBackup() },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Export")
+                        }
+                        Button(
+                            onClick = { filePicker.launch("application/json") },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Import")
+                        }
+                    }
                 }
-                val filePicker = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.GetContent(),
-                    onResult = { uri ->
-                        uri ?: return@rememberLauncherForActivityResult
-                        val text = context.contentResolver.openInputStream(uri)
-                            ?.bufferedReader().use { it?.readText() } ?: return@rememberLauncherForActivityResult
-                        viewModel.importBackup(text)
-                    },
-                )
-                Button(onClick = { filePicker.launch("application/json") }) {
-                    Text("Import backup (JSON)")
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("About", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                    Text("QuickCooking — a recipe manager for saving, importing, and organizing your favorite dishes.")
+                    Text("Import recipes from recipe websites or Instagram reels, sort by name or cuisine, and export everything as a JSON backup.")
+                    Text("Version 1.0", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
             }
         }
