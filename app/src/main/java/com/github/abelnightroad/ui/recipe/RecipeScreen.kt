@@ -36,10 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import compose.icons.Octicons
 import compose.icons.octicons.*
+import com.github.abelnightroad.R
 
 private val COVER_SIZE = 160.dp
 
@@ -57,10 +59,10 @@ fun RecipeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (!state.isEditing) "New recipe" else if (state.readOnly) state.title else "Edit recipe") },
+                title = { Text(if (!state.isEditing) stringResource(R.string.new_recipe) else if (state.readOnly) state.title else stringResource(R.string.edit_recipe)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -104,7 +106,7 @@ fun RecipeScreen(
             } else if (!state.readOnly) {
                 Button(onClick = { imageUrlInput = ""; showImageUrlDialog = true }) {
                     Icon(Octicons.Image16, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Set cover image")
+                    Text(stringResource(R.string.set_cover_image))
                 }
             }
 
@@ -120,23 +122,23 @@ fun RecipeScreen(
                     )
                 }
                 if (state.sourceUrl.isNotBlank()) {
-                    Text("Source: ${state.sourceUrl}", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.source_label, state.sourceUrl), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
 
-                Section(title = "Ingredients") {
+                Section(title = stringResource(R.string.ingredients_title)) {
                     state.ingredientsText.lines().filter { it.isNotBlank() }.forEach {
                         Text("• $it")
                     }
                 }
 
-                Section(title = "Steps") {
+                Section(title = stringResource(R.string.steps_title)) {
                     state.stepsText.lines().filter { it.isNotBlank() }.forEachIndexed { i, step ->
                         Text("${i + 1}. $step")
                     }
                 }
 
                 if (state.notesText.isNotBlank()) {
-                    Section(title = "Notes") {
+                    Section(title = stringResource(R.string.notes_title)) {
                         Text(state.notesText)
                     }
                 }
@@ -144,7 +146,7 @@ fun RecipeScreen(
                 OutlinedTextField(
                     value = state.title,
                     onValueChange = viewModel::onTitleChange,
-                    label = { Text("Title") },
+                    label = { Text(stringResource(R.string.title_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     isError = state.error != null && state.title.isBlank(),
                 )
@@ -152,25 +154,25 @@ fun RecipeScreen(
                 OutlinedTextField(
                     value = state.cuisine,
                     onValueChange = viewModel::onCuisineChange,
-                    label = { Text("Cuisine") },
+                    label = { Text(stringResource(R.string.cuisine_label)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 OutlinedTextField(
                     value = state.sourceUrl,
                     onValueChange = viewModel::onSourceUrlChange,
-                    label = { Text("Source URL (optional)") },
+                    label = { Text(stringResource(R.string.source_url_label)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 Button(onClick = viewModel::importFromUrl, enabled = !state.importing) {
-                    Text(if (state.importing) "Importing…" else "Import from URL")
+                    Text(if (state.importing) stringResource(R.string.importing) else stringResource(R.string.import_from_url))
                 }
 
                 OutlinedTextField(
                     value = state.ingredientsText,
                     onValueChange = viewModel::onIngredientsChange,
-                    label = { Text("Ingredients (one per line)") },
+                    label = { Text(stringResource(R.string.ingredients_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 4,
                 )
@@ -178,7 +180,7 @@ fun RecipeScreen(
                 OutlinedTextField(
                     value = state.stepsText,
                     onValueChange = viewModel::onStepsChange,
-                    label = { Text("Steps (one per line)") },
+                    label = { Text(stringResource(R.string.steps_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 4,
                 )
@@ -186,7 +188,7 @@ fun RecipeScreen(
                 OutlinedTextField(
                     value = state.notesText,
                     onValueChange = viewModel::onNotesChange,
-                    label = { Text("Notes (optional)") },
+                    label = { Text(stringResource(R.string.notes_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                 )
@@ -195,8 +197,8 @@ fun RecipeScreen(
                     Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 }
 
-                Button(onClick = { viewModel.saveAndThen { onSaved() } }) {
-                    Text("Save")
+                Button(onClick = { viewModel.saveAndThen { onSaved() } }, enabled = !state.isSaving) {
+                    Text(if (state.isSaving) stringResource(R.string.saving) else stringResource(R.string.save))
                 }
             }
         }
@@ -205,12 +207,12 @@ fun RecipeScreen(
     if (showImageUrlDialog) {
         AlertDialog(
             onDismissRequest = { showImageUrlDialog = false },
-            title = { Text("Cover image URL") },
+            title = { Text(stringResource(R.string.cover_image_url)) },
             text = {
                 OutlinedTextField(
                     value = imageUrlInput,
                     onValueChange = { imageUrlInput = it },
-                    label = { Text("Image URL") },
+                    label = { Text(stringResource(R.string.image_url_label)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
@@ -218,10 +220,10 @@ fun RecipeScreen(
                 TextButton(onClick = {
                     viewModel.onImageUrlChange(imageUrlInput.trim())
                     showImageUrlDialog = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showImageUrlDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showImageUrlDialog = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
