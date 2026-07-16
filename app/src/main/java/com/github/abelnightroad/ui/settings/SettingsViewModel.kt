@@ -40,6 +40,11 @@ class SettingsViewModel(
     fun exportBackup() {
         viewModelScope.launch {
             val json = repository.exportBackup().getOrNull() ?: return@launch
+            backupDir.listFiles()
+                ?.filter { it.name.startsWith("quickcooking-backup-") }
+                ?.sortedByDescending { it.lastModified() }
+                ?.drop(4)
+                ?.forEach { runCatching { it.delete() } }
             val file = File(backupDir, "quickcooking-backup-${System.currentTimeMillis()}.json")
             file.writeText(json)
             _exportedFile.value = file

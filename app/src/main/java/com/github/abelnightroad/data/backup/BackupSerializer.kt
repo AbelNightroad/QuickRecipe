@@ -50,6 +50,11 @@ object BackupSerializer {
 
     fun deserialize(text: String): List<Recipe> {
         val file = json.decodeFromString<BackupFile>(text)
+        if (file.version > BACKUP_VERSION) {
+            throw IllegalArgumentException(
+                "Unsupported backup version ${file.version}. This app supports version $BACKUP_VERSION.",
+            )
+        }
         return file.recipes.map {
             Recipe(
                 title = it.title,
