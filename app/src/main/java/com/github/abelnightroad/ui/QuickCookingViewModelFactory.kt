@@ -21,7 +21,7 @@ class QuickCookingViewModelFactory(
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when (modelClass) {
         MainViewModel::class.java -> MainViewModel(repository, prefs)
-        SettingsViewModel::class.java -> SettingsViewModel(prefs, repository)
+        SettingsViewModel::class.java -> SettingsViewModel(prefs, repository, application.cacheDir)
         RecipeEditViewModel::class.java -> RecipeEditViewModel(application, repository, importer)
         else -> throw IllegalArgumentException("Unknown ViewModel: $modelClass")
     } as T

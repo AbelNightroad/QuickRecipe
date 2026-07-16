@@ -15,9 +15,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.github.abelnightroad.theme.availableThemes
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,6 +44,7 @@ fun SettingsScreen(
 ) {
     val prefs by viewModel.preferences.collectAsState()
     val importResult by viewModel.importResult.collectAsState()
+    val exportedFile by viewModel.exportedFile.collectAsState()
     val context = LocalContext.current
     var themeExpanded by remember { mutableStateOf(false) }
 
@@ -54,6 +56,22 @@ fun SettingsScreen(
             Toast.LENGTH_SHORT,
         ).show()
         viewModel.clearImportResult()
+    }
+
+    LaunchedEffect(exportedFile) {
+        val file = exportedFile ?: return@LaunchedEffect
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file,
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Export backup"))
+        viewModel.clearExportedFile()
     }
 
     Scaffold(
@@ -93,16 +111,6 @@ fun SettingsScreen(
                 Button(onClick = { viewModel.exportBackup() }) {
                     Text("Export backup")
                 }
-                var importText by remember { mutableStateOf("") }
-                OutlinedTextField(
-                    value = importText,
-                    onValueChange = { importText = it },
-                    label = { Text("Paste backup JSON") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(onClick = { viewModel.importBackup(importText) }) {
-                    Text("Import backup")
-                }
                 val filePicker = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.GetContent(),
                     onResult = { uri ->
@@ -113,7 +121,7 @@ fun SettingsScreen(
                     },
                 )
                 Button(onClick = { filePicker.launch("application/json") }) {
-                    Text("Import backup from file")
+                    Text("Import backup (JSON)")
                 }
             }
         }

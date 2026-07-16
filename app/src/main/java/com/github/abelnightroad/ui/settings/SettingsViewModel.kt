@@ -11,18 +11,20 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 
 class SettingsViewModel(
     private val prefs: UserPreferencesRepository,
     private val repository: RecipeRepository,
+    private val backupDir: File,
 ) : ViewModel() {
 
     val preferences: StateFlow<UserPreferences> =
         prefs.userPreferences
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserPreferences())
 
-    private val _backupText = MutableStateFlow<String?>(null)
-    val backupText: StateFlow<String?> = _backupText.asStateFlow()
+    private val _exportedFile = MutableStateFlow<File?>(null)
+    val exportedFile: StateFlow<File?> = _exportedFile.asStateFlow()
 
     private val _importResult = MutableStateFlow<Boolean?>(null)
     val importResult: StateFlow<Boolean?> = _importResult.asStateFlow()
@@ -37,7 +39,10 @@ class SettingsViewModel(
 
     fun exportBackup() {
         viewModelScope.launch {
-            _backupText.value = repository.exportBackup().getOrNull()
+            val json = repository.exportBackup().getOrNull() ?: return@launch
+            val file = File(backupDir, "quickcooking-backup-${System.currentTimeMillis()}.json")
+            file.writeText(json)
+            _exportedFile.value = file
         }
     }
 
@@ -49,5 +54,9 @@ class SettingsViewModel(
 
     fun clearImportResult() {
         _importResult.value = null
+    }
+
+    fun clearExportedFile() {
+        _exportedFile.value = null
     }
 }
