@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Solid
 import compose.icons.fontawesomeicons.solid.*
@@ -185,9 +187,18 @@ private fun RecipeCard(
     Card(
         modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(recipe.title, style = MaterialTheme.typography.titleMedium)
-            Text(recipe.cuisine.displayName, style = MaterialTheme.typography.bodySmall)
+        Column {
+            if (recipe.imageUrl != null) {
+                AsyncImage(
+                    model = recipe.imageUrl,
+                    contentDescription = recipe.title,
+                    modifier = Modifier.fillMaxWidth().height(120.dp),
+                )
+            }
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(recipe.title, style = MaterialTheme.typography.titleMedium)
+                Text(recipe.cuisine.displayName, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

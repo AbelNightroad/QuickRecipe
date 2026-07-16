@@ -73,7 +73,7 @@ class JsonLdRecipeImporter : RecipeImporter {
             ?.let { Cuisine.fromDisplayName(it) }
             ?: Cuisine.OTHER
 
-        val imageUrl = obj["image"]?.asText()
+        val imageUrl = obj["image"]?.let { extractImageUrl(it) }
 
         return Recipe(
             title = name,
@@ -83,6 +83,12 @@ class JsonLdRecipeImporter : RecipeImporter {
             sourceUrl = sourceUrl,
             imageUrl = imageUrl,
         )
+    }
+
+    private fun extractImageUrl(element: JsonElement): String? = when (element) {
+        is JsonArray -> element.firstNotNullOfOrNull { extractImageUrl(it) }
+        is JsonObject -> element["url"]?.asText() ?: element["contentUrl"]?.asText()
+        else -> element.asText()
     }
 
     private fun extractSteps(element: JsonElement): List<String> {
