@@ -1,0 +1,23 @@
+package com.github.abelnightroad.domain
+
+import java.time.Instant
+
+data class Recipe(
+    val id: Long = 0,
+    val title: String,
+    val ingredients: List<String>,
+    val steps: List<String>,
+    val cuisine: Cuisine,
+    val sourceUrl: String? = null,
+    val imageUrl: String? = null,
+    val createdAt: Instant = Instant.now(),
+    val updatedAt: Instant = Instant.now(),
+) {
+    fun validate(): Result<Recipe> = runCatching {
+        require(title.isNotBlank()) { "Recipe title must not be blank." }
+        require(ingredients.isNotEmpty()) { "Recipe must have at least one ingredient." }
+        require(ingredients.none { it.isBlank() }) { "Ingredients must not be blank." }
+        require(steps.none { it.isBlank() }) { "Steps must not be blank." }
+        this
+    }
+}

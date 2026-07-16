@@ -1,3 +1,11 @@
+import java.io.File
+import java.util.Properties
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,11 +14,21 @@ plugins {
 }
 
 android {
-    namespace = "com.example.quickcooking"
+    namespace = "com.github.abelnightroad"
     compileSdk = 36
 
+    signingConfigs {
+        create("release") {
+            storeFile = localProps.getProperty("keystore.file")?.let { rootProject.file(it) }
+                ?: rootProject.file("quickcooking-release.keystore")
+            storePassword = localProps.getProperty("keystore.password", "android")
+            keyAlias = localProps.getProperty("keystore.alias", "quickcooking")
+            keyPassword = localProps.getProperty("keystore.keyPassword", "android")
+        }
+    }
+
     defaultConfig {
-        applicationId = "com.example.quickcooking"
+        applicationId = "com.github.abelnightroad"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -24,6 +42,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -67,6 +86,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.jsoup)
     implementation(libs.kotlinx.serialization.json)
+
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network)
+    implementation(libs.font.awesome)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

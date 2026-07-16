@@ -10,12 +10,13 @@ Settings, dark/light toggle on main, and JSON backup export/import. TDD.
 - **Room 2.8** persistence; **KSP** for Room codegen.
 - **DataStore (Preferences)** for theme/mode settings.
 - **jsoup** + **kotlinx-serialization** for website import and backup JSON.
+- **Coil 3** for image loading (network + local cache); **compose-icons FontAwesome** for app icons.
 - Tests: **JUnit4**, **Robolectric** (Room/DAO), **turbine**, **kotlinx-coroutines-test**.
 
 ## Directory layout
 
 ```
-app/src/main/java/com/example/quickcooking/
+app/src/main/java/com/github/abelnightroad/
   MainActivity.kt                 # sets Compose content to QuickCookingApp
   QuickCookingApplication.kt      # provides repository/prefs/importer singletons
   domain/                        # Recipe, Cuisine (value types + validation)
@@ -37,7 +38,7 @@ app/src/main/java/com/example/quickcooking/
 
 ## Key types
 
-- `Recipe` (`domain`) — `id, title, ingredients, steps, cuisine, sourceUrl, createdAt, updatedAt`; `validate()` rejects blank title/ingredients/steps.
+- `Recipe` (`domain`) — `id, title, ingredients, steps, cuisine, sourceUrl, imageUrl, createdAt, updatedAt`; `validate()` rejects blank title/ingredients/steps. `imageUrl` is a remote URL that is downloaded to the app cache dir on save.
 - `Cuisine` — enum `CHINESE|THAI|JAPANESE|OTHER`, `fromDisplayName` (case-insensitive -> OTHER).
 - `Theme` (`theme/Theme.kt`) — sealed interface with `light`/`dark` `ColorScheme`; `availableThemes` + `themeByName`. Add a theme = new file implementing `Theme`.
 - `RecipeRepository` — `recipes(sortKey)`, `getById`, `insert`, `update`, `delete`, `exportBackup`, `importBackup` (all `Result`-based).
@@ -46,7 +47,7 @@ app/src/main/java/com/example/quickcooking/
 ## Control / data flow
 
 - **Main grid**: `MainViewModel.recipes` = `repository.recipes(sortKey).stateIn(...)`. `MainScreen` renders a 2-column `LazyVerticalGrid`; sort chips switch `SortKey`; dark toggle calls `prefs.setDarkMode`.
-- **Add/edit**: `RecipeScreen` + `RecipeEditViewModel`. Manual fields or `importFromUrl()` (injected `fetchHtml` + `JsonLdRecipeImporter`). Save inserts (new) or updates (edit).
+- **Add/details/edit**: `RecipeScreen` + `RecipeEditViewModel`. `open(recipe)` shows a recipe read-only (details) when `recipe != null`, or a blank form for new. A bar-edit button (`startEditing`) switches to editable. Manual fields or `importFromUrl()` (injected `fetchHtml` + `JsonLdRecipeImporter`) fill the form; `save()` inserts (new) or updates (edit) and caches the image locally.
 - **Web import**: `RecipeImporter.parse(html, url)` is routed by `RoutingRecipeImporter` — Instagram URLs go to `InstagramRecipeImporter` (caption split into ingredients/steps), everything else to `JsonLdRecipeImporter` (schema.org `Recipe` from `<script type=application/ld+json>`, incl. `@graph`). Missing data throws `ImportException`, surfaced as an error in `RecipeScreen`.
 - **Backup**: `BackupSerializer` <-> JSON; `RoomRecipeRepository.exportBackup()` reads all rows; `importBackup()` replaces the collection (`deleteAll` + insert).
 - **Theme/mode**: `UserPreferencesRepository` -> `AppTheme` recomposes `MaterialTheme` colors.
@@ -66,8 +67,8 @@ No Navigation component. `QuickCookingApp` holds a `Screen` (`Main`/`Settings`/`
 ## Entry points
 
 - `MainActivity` -> `QuickCookingApp` (Main grid).
-- Settings (top bar) -> `SettingsScreen` (theme dropdown, dark switch, backup export/import).
-- FAB -> `RecipeScreen` (add/edit + URL import).
+- Settings (top bar) -> `SettingsScreen` (theme dropdown, dark switch, backup export/import via paste or JSON file picker).
+- FAB -> `RecipeScreen` (blank add form; re-opening always starts blank). Tapping a card -> read-only details with an edit button.
 ## Commit conventions
 
 - Never add `Co-Authored-By` trailer lines (e.g. `Co-Authored-By: Claude ...`) to commit messages. Commit as the human author only.

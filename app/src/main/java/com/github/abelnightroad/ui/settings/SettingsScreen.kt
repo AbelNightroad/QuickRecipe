@@ -1,0 +1,154 @@
+package com.github.abelnightroad.ui.settings
+
+import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.github.abelnightroad.theme.availableThemes
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+) {
+    val prefs by viewModel.preferences.collectAsState()
+    val importResult by viewModel.importResult.collectAsState()
+    val context = LocalContext.current
+    var themeExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(importResult) {
+        val success = importResult ?: return@LaunchedEffect
+        Toast.makeText(
+            context,
+            if (success) "Backup imported" else "Import failed",
+            Toast.LENGTH_SHORT,
+        ).show()
+        viewModel.clearImportResult()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Dark mode")
+                Switch(checked = prefs.isDarkMode, onCheckedChange = viewModel::setDarkMode)
+            }
+
+            ThemeDropdown(
+                selected = prefs.themeName,
+                expanded = themeExpanded,
+                onExpandedChange = { themeExpanded = it },
+                onSelect = viewModel::setTheme,
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Backup", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                Button(onClick = { viewModel.exportBackup() }) {
+                    Text("Export backup")
+                }
+                var importText by remember { mutableStateOf("") }
+                OutlinedTextField(
+                    value = importText,
+                    onValueChange = { importText = it },
+                    label = { Text("Paste backup JSON") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(onClick = { viewModel.importBackup(importText) }) {
+                    Text("Import backup")
+                }
+                val filePicker = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.GetContent(),
+                    onResult = { uri ->
+                        uri ?: return@rememberLauncherForActivityResult
+                        val text = context.contentResolver.openInputStream(uri)
+                            ?.bufferedReader().use { it?.readText() } ?: return@rememberLauncherForActivityResult
+                        viewModel.importBackup(text)
+                    },
+                )
+                Button(onClick = { filePicker.launch("application/json") }) {
+                    Text("Import backup from file")
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeDropdown(
+    selected: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+    ) {
+        OutlinedTextField(
+            value = selected,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Theme") },
+            modifier = Modifier.fillMaxWidth().menuAnchor(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
+            availableThemes.forEach { theme ->
+                DropdownMenuItem(
+                    text = { Text(theme.name) },
+                    onClick = {
+                        onSelect(theme.name)
+                        onExpandedChange(false)
+                    },
+                )
+            }
+        }
+    }
+}

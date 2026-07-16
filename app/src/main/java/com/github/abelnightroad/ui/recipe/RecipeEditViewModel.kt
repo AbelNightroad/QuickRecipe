@@ -1,0 +1,147 @@
+package com.github.abelnightroad.ui.recipe
+
+import android.app.Application
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.github.abelnightroad.data.import.ImportException
+import com.github.abelnightroad.data.import.RecipeImporter
+import com.github.abelnightroad.data.repository.RecipeRepository
+import com.github.abelnightroad.domain.Cuisine
+import com.github.abelnightroad.domain.Recipe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.URL
+
+data class RecipeEditState(
+    val id: Long = 0,
+    val title: String = "",
+    val ingredientsText: String = "",
+    val stepsText: String = "",
+    val cuisine: Cuisine = Cuisine.OTHER,
+    val sourceUrl: String = "",
+    val imageUrl: String? = null,
+    val isEditing: Boolean = false,
+    val readOnly: Boolean = false,
+    val error: String? = null,
+    val importing: Boolean = false,
+)
+
+class RecipeEditViewModel(
+    private val application: Application,
+    private val repository: RecipeRepository,
+    private val importer: RecipeImporter,
+    private val fetchHtml: suspend (String) -> String = { url ->
+        withContext(Dispatchers.IO) {
+            java.net.URL(url).readText()
+        }
+    },
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(RecipeEditState())
+    val state: StateFlow<RecipeEditState> = _state.asStateFlow()
+
+    fun open(recipe: Recipe?) {
+        if (recipe == null) {
+            _state.value = RecipeEditState()
+        } else {
+            _state.value = RecipeEditState(
+                id = recipe.id,
+                title = recipe.title,
+                ingredientsText = recipe.ingredients.joinToString("\n"),
+                stepsText = recipe.steps.joinToString("\n"),
+                cuisine = recipe.cuisine,
+                sourceUrl = recipe.sourceUrl ?: "",
+                imageUrl = recipe.imageUrl,
+                isEditing = true,
+                readOnly = true,
+            )
+        }
+    }
+
+    fun startEditing() {
+        _state.update { it.copy(readOnly = false) }
+    }
+
+    fun onTitleChange(value: String) = _state.update { it.copy(title = value) }
+    fun onIngredientsChange(value: String) = _state.update { it.copy(ingredientsText = value) }
+    fun onStepsChange(value: String) = _state.update { it.copy(stepsText = value) }
+    fun onCuisineChange(value: Cuisine) = _state.update { it.copy(cuisine = value) }
+    fun onSourceUrlChange(value: String) = _state.update { it.copy(sourceUrl = value) }
+
+    fun importFromUrl() {
+        val url = _state.value.sourceUrl
+        if (url.isBlank()) {
+            _state.update { it.copy(error = "Enter a URL to import from.") }
+            return
+        }
+        _state.update { it.copy(importing = true, error = null) }
+        viewModelScope.launch {
+            runCatching {
+                val html = fetchHtml(url)
+                importer.parse(html, url)
+            }.onSuccess { recipe ->
+                _state.update {
+                    it.copy(
+                        importing = false,
+                        title = recipe.title,
+                        ingredientsText = recipe.ingredients.joinToString("\n"),
+                        stepsText = recipe.steps.joinToString("\n"),
+                        cuisine = recipe.cuisine,
+                        imageUrl = recipe.imageUrl,
+                    )
+                }
+            }.onFailure { e ->
+                val message = if (e is ImportException) e.message else "Failed to fetch recipe."
+                _state.update { it.copy(importing = false, error = message) }
+            }
+        }
+    }
+
+    suspend fun save(): Result<Long> {
+        val s = _state.value
+        val localImage = if (!s.imageUrl.isNullOrBlank() && s.imageUrl!!.startsWith("http")) {
+            downloadImageToCache(s.imageUrl!!)
+        } else {
+            s.imageUrl
+        }
+        val recipe = Recipe(
+            id = s.id,
+            title = s.title,
+            ingredients = s.ingredientsText.lines().map { it.trim() }.filter { it.isNotBlank() },
+            steps = s.stepsText.lines().map { it.trim() }.filter { it.isNotBlank() },
+            cuisine = s.cuisine,
+            sourceUrl = s.sourceUrl.takeIf { it.isNotBlank() },
+            imageUrl = localImage,
+        )
+        val result = if (s.isEditing) {
+            repository.update(recipe).map { recipe.id }
+        } else {
+            repository.insert(recipe)
+        }
+        result.onFailure { _state.update { it.copy(error = it.error ?: "Invalid recipe.") } }
+        return result
+    }
+
+    private suspend fun downloadImageToCache(url: String): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val ext = url.substringAfterLast('.', "jpg").substringBefore('?').take(4)
+            val file = File(application.cacheDir, "recipe_img_${System.currentTimeMillis()}.$ext")
+            URL(url).openStream().use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            }
+            file.absolutePath
+        }.getOrNull()
+    }
+
+    fun saveAndThen(onSaved: () -> Unit) {
+        viewModelScope.launch {
+            if (save().isSuccess) onSaved()
+        }
+    }
+}
