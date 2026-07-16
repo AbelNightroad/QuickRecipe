@@ -87,4 +87,89 @@ class JsonLdRecipeImporterTest {
             // expected
         }
     }
+
+    @Test
+    fun `parses aaronandclaire recipe with HowToSection steps`() = runTest {
+        val html = """
+            <html><head>
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Chinese Lo Mein","recipeCuisine":"Chinese",
+             "recipeIngredient":["300g beef","2 baby bok choy","1/2 onion"],
+             "recipeInstructions":[
+               {"@type":"HowToSection","name":"Marinate Beef",
+                "itemListElement":[
+                  {"@type":"HowToStep","text":"Cut the beef into bite-sized pieces."},
+                  {"@type":"HowToStep","text":"Mix with soy sauce and cornstarch."}]},
+               {"@type":"HowToSection","name":"Stir Fry",
+                "itemListElement":[
+                  {"@type":"HowToStep","text":"Heat oil in a wok."},
+                  {"@type":"HowToStep","text":"Add noodles and toss."}]}
+             ]}
+            </script>
+            </head><body></body></html>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://aaronandclaire.com/easy-lo-mein-recipe/")
+
+        assertEquals("Chinese Lo Mein", recipe.title)
+        assertEquals(Cuisine.CHINESE, recipe.cuisine)
+        assertEquals(
+            listOf(
+                "Cut the beef into bite-sized pieces.",
+                "Mix with soy sauce and cornstarch.",
+                "Heat oil in a wok.",
+                "Add noodles and toss.",
+            ),
+            recipe.steps,
+        )
+        assertEquals("https://aaronandclaire.com/easy-lo-mein-recipe/", recipe.sourceUrl)
+    }
+
+    @Test
+    fun `parses seriouseats recipe`() = runTest {
+        val html = """
+            <html><head>
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Fried Bee Hoon (Singapore Noodles)",
+             "recipeCuisine":"Chinese",
+             "recipeIngredient":["8 oz rice vermicelli","1/2 cup soy sauce","4 shallots"],
+             "recipeInstructions":[
+               {"@type":"HowToStep","text":"Soak the vermicelli in warm water."},
+               {"@type":"HowToStep","text":"Stir-fry shallots until fragrant."},
+               {"@type":"HowToStep","text":"Add noodles and sauce; toss to combine."}]}
+            </script>
+            </head><body></body></html>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://www.seriouseats.com/fried-bee-hoon-singapore-noodles-recipe")
+
+        assertEquals("Fried Bee Hoon (Singapore Noodles)", recipe.title)
+        assertEquals(3, recipe.steps.size)
+        assertEquals("Stir-fry shallots until fragrant.", recipe.steps[1])
+    }
+
+    @Test
+    fun `parses allrecipes recipe`() = runTest {
+        val html = """
+            <html><head>
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Japanese Potato Salad",
+             "recipeCuisine":["Japanese"],
+             "recipeIngredient":["1 egg","1 pound Yukon Gold potatoes","1 tablespoon rice vinegar"],
+             "recipeInstructions":[
+               {"@type":"HowToStep","text":"Boil potatoes until tender."},
+               {"@type":"HowToStep","text":"Mix with dressing and chill."}]}
+            </script>
+            </head><body></body></html>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://www.allrecipes.com/japanese-potato-salad-recipe-11949566")
+
+        assertEquals("Japanese Potato Salad", recipe.title)
+        assertEquals(Cuisine.JAPANESE, recipe.cuisine)
+        assertEquals(
+            listOf("Boil potatoes until tender.", "Mix with dressing and chill."),
+            recipe.steps,
+        )
+    }
 }

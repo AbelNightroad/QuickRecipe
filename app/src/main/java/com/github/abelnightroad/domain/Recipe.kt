@@ -20,4 +20,16 @@ data class Recipe(
         require(steps.none { it.isBlank() }) { "Steps must not be blank." }
         this
     }
+
+    fun toShareText(): String = buildString {
+        appendLine(title)
+        appendLine("Cuisine: ${cuisine.displayName}")
+        if (!sourceUrl.isNullOrBlank()) appendLine("Source: $sourceUrl")
+        appendLine()
+        appendLine("Ingredients")
+        ingredients.forEach { appendLine("- $it") }
+        appendLine()
+        appendLine("Steps")
+        steps.forEachIndexed { i, step -> appendLine("${i + 1}. $step") }
+    }
 }

@@ -85,10 +85,28 @@ class JsonLdRecipeImporter : RecipeImporter {
         )
     }
 
-    private fun extractSteps(element: JsonElement): List<String> = when (element) {
-        is JsonArray -> element.mapNotNull { stepToText(it) }
-        is JsonObject -> listOfNotNull(stepToText(element))
-        else -> listOfNotNull(element.asText())
+    private fun extractSteps(element: JsonElement): List<String> {
+        val flat = when (element) {
+            is JsonArray -> element.flatMap { flattenStep(it) }
+            else -> flattenStep(element)
+        }
+        return flat.mapNotNull { stepToText(it) }.filter { it.isNotBlank() }
+    }
+
+    private fun flattenStep(element: JsonElement): List<JsonElement> = when (element) {
+        is JsonObject -> {
+            val type = element["@type"]?.asText().orEmpty()
+            if (type.equals("HowToSection", ignoreCase = true)) {
+                element["itemListElement"]
+                    ?.let { if (it is JsonArray) it else listOf(it) }
+                    ?.flatMap { flattenStep(it) }
+                    .orEmpty()
+            } else {
+                listOf(element)
+            }
+        }
+        is JsonArray -> element.flatMap { flattenStep(it) }
+        else -> listOf(element)
     }
 
     private fun stepToText(element: JsonElement): String? = when (element) {
