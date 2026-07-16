@@ -3,13 +3,11 @@ package com.github.abelnightroad.data.db
 import com.github.abelnightroad.domain.Recipe
 import java.time.Instant
 
-private const val DELIMITER = "\n"
-
 fun RecipeEntity.toDomain(): Recipe = Recipe(
     id = id,
     title = title,
-    ingredients = ingredients.split(DELIMITER),
-    steps = steps.split(DELIMITER),
+    ingredients = ingredients,
+    steps = steps,
     cuisine = cuisine,
     notes = notes,
     sourceUrl = sourceUrl,
@@ -21,8 +19,8 @@ fun RecipeEntity.toDomain(): Recipe = Recipe(
 fun Recipe.toEntity(): RecipeEntity = RecipeEntity(
     id = id,
     title = title,
-    ingredients = ingredients.joinToString(DELIMITER),
-    steps = steps.joinToString(DELIMITER),
+    ingredients = ingredients,
+    steps = steps,
     cuisine = cuisine,
     notes = notes,
     sourceUrl = sourceUrl,

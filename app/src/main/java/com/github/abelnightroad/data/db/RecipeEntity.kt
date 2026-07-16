@@ -7,8 +7,8 @@ import androidx.room.PrimaryKey
 data class RecipeEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
-    val ingredients: String,
-    val steps: String,
+    val ingredients: List<String>,
+    val steps: List<String>,
     val cuisine: String,
     val notes: String = "",
     val sourceUrl: String?,
