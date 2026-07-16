@@ -1,5 +1,6 @@
 package com.github.abelnightroad.ui.recipe
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,9 +33,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import compose.icons.FontAwesomeIcons
-import compose.icons.fontawesomeicons.Solid
-import compose.icons.fontawesomeicons.solid.*
+import compose.icons.Octicons
+import compose.icons.octicons.*
 
 import com.github.abelnightroad.domain.Cuisine
 
@@ -44,6 +46,8 @@ fun RecipeScreen(
     onSaved: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
+    var showImageUrlDialog by remember { mutableStateOf(false) }
+    var imageUrlInput by remember { mutableStateOf(state.imageUrl ?: "") }
 
     Scaffold(
         topBar = {
@@ -57,7 +61,7 @@ fun RecipeScreen(
                 actions = {
                     if (state.readOnly) {
                         IconButton(onClick = viewModel::startEditing) {
-                            Icon(FontAwesomeIcons.Solid.PenNib, contentDescription = "Edit", modifier = Modifier.size(22.dp))
+                            Icon(Octicons.Pencil16, contentDescription = "Edit", modifier = Modifier.size(22.dp))
                         }
                     } else {
                         IconButton(onClick = { viewModel.saveAndThen { onSaved() } }) {
@@ -76,15 +80,28 @@ fun RecipeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.imageUrl != null) {
-                AsyncImage(
-                    model = state.imageUrl,
-                    contentDescription = state.title,
-                    modifier = Modifier.fillMaxWidth().height(160.dp),
-                )
+                if (state.readOnly) {
+                    AsyncImage(
+                        model = state.imageUrl,
+                        contentDescription = state.title,
+                        modifier = Modifier.fillMaxWidth().height(160.dp),
+                    )
+                } else {
+                    AsyncImage(
+                        model = state.imageUrl,
+                        contentDescription = state.title,
+                        modifier = Modifier.fillMaxWidth().height(160.dp)
+                            .clickable { imageUrlInput = state.imageUrl ?: ""; showImageUrlDialog = true },
+                    )
+                }
+            } else if (!state.readOnly) {
+                Button(onClick = { imageUrlInput = ""; showImageUrlDialog = true }) {
+                    Icon(Octicons.Image16, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("Set cover image")
+                }
             }
 
             if (state.readOnly) {
-                Text(state.title, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
                 Text("Cuisine: ${state.cuisine.displayName}")
                 if (state.sourceUrl.isNotBlank()) {
                     Text("Source: ${state.sourceUrl}")
@@ -147,6 +164,30 @@ fun RecipeScreen(
                 }
             }
         }
+    }
+
+    if (showImageUrlDialog) {
+        AlertDialog(
+            onDismissRequest = { showImageUrlDialog = false },
+            title = { Text("Cover image URL") },
+            text = {
+                OutlinedTextField(
+                    value = imageUrlInput,
+                    onValueChange = { imageUrlInput = it },
+                    label = { Text("Image URL") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.onImageUrlChange(imageUrlInput.trim())
+                    showImageUrlDialog = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImageUrlDialog = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 

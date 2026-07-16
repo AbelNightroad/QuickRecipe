@@ -10,7 +10,7 @@ Settings, dark/light toggle on main, and JSON backup export/import. TDD.
 - **Room 2.8** persistence; **KSP** for Room codegen.
 - **DataStore (Preferences)** for theme/mode settings.
 - **jsoup** + **kotlinx-serialization** for website import and backup JSON.
-- **Coil 3** for image loading (network + local cache); **compose-icons FontAwesome** for app icons.
+- **Coil 3** for image loading (network + local cache); **compose-icons Octicons** (`br.com.devsrsouza.compose.icons.android:octicons`) for app icons.
 - Tests: **JUnit4**, **Robolectric** (Room/DAO), **turbine**, **kotlinx-coroutines-test**.
 
 ## Directory layout
@@ -76,7 +76,8 @@ No Navigation component. `QuickCookingApp` holds a `Screen` (`Main`/`Settings`/`
 
 ## UI conventions
 
-- **Icons**: FontAwesome (`compose.icons.FontAwesomeIcons`) is used app-wide (Settings gear, FAB plus, etc.). Material icons are reserved for standard system affordances (back, share, delete in menus).
-- **Main grid**: `FloatingActionButton` (+) adds a recipe. Recipe cards have **no image cover**; long-press opens a context `DropdownMenu` with **Share** (plain-text `Intent`) and **Delete** (confirm dialog).
+- **Icons**: Octicons (`compose.icons.Octicons`, e.g. `Octicons.Gear16`, `Octicons.Plus16`, `Octicons.Share16`, `Octicons.Trash16`, `Octicons.Pencil16`, `Octicons.Image16`) is used app-wide. Material icons are reserved for standard system affordances (back, check/save).
+- **Main grid**: `FloatingActionButton` (+) adds a recipe; grid has bottom padding so the FAB never overlaps cards. Recipe cards show an optional image cover (160.dp, same size as details); long-press opens a context `DropdownMenu` anchored at the touch point with **Share** (plain-text `Intent`) and **Delete** (confirm dialog).
+- **Recipe details**: App Bar shows the title; no duplicate title below the cover image. In edit mode, tapping the cover image (or a "Set cover image" button when none) opens a dialog to enter an image URL.
 - **Settings**: backup = Export (writes JSON to `cacheDir`, shared via `FileProvider`) + Import from a picked JSON file. No paste-JSON field.
 - **Share**: `Recipe.toShareText()` builds a plain-text summary (title, cuisine, source, ingredients, numbered steps).

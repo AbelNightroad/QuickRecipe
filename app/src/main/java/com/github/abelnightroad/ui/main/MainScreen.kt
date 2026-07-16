@@ -1,31 +1,31 @@
 package com.github.abelnightroad.ui.main
 
 import android.content.Intent
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import compose.icons.FontAwesomeIcons
-import compose.icons.fontawesomeicons.Solid
-import compose.icons.fontawesomeicons.solid.*
+import compose.icons.Octicons
+import compose.icons.octicons.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -49,6 +49,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import com.github.abelnightroad.data.db.SortKey
 import com.github.abelnightroad.domain.Recipe
 
@@ -64,8 +67,10 @@ fun MainScreen(
     val sortKey by viewModel.sortKey.collectAsState()
     val prefs by viewModel.preferences.collectAsState()
     val context = LocalContext.current
+    val density = LocalDensity.current
     var pendingDelete by remember { mutableStateOf<Recipe?>(null) }
     var menuRecipe by remember { mutableStateOf<Recipe?>(null) }
+    var menuOffset by remember { mutableStateOf(IntOffset.Zero) }
 
     Scaffold(
         topBar = {
@@ -77,14 +82,14 @@ fun MainScreen(
                         Text(if (prefs.isDarkMode) "☀" else "☾", fontSize = 18.sp)
                     }
                     IconButton(onClick = onOpenSettings) {
-                        Icon(FontAwesomeIcons.Solid.Cog, contentDescription = "Settings", modifier = Modifier.size(22.dp))
+                        Icon(Octicons.Gear16, contentDescription = "Settings", modifier = Modifier.size(22.dp))
                     }
                 },
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddRecipe) {
-                Icon(FontAwesomeIcons.Solid.Plus, contentDescription = "Add recipe")
+                Icon(Octicons.Plus16, contentDescription = "Add recipe")
             }
         },
     ) { padding ->
@@ -98,7 +103,7 @@ fun MainScreen(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(12.dp),
+                contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 88.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize().padding(padding),
@@ -107,7 +112,7 @@ fun MainScreen(
                     RecipeCard(
                         recipe = recipe,
                         onClick = { onEditRecipe(recipe) },
-                        onLongClick = { menuRecipe = recipe },
+                        onLongClick = { offset -> menuRecipe = recipe; menuOffset = offset },
                     )
                 }
             }
@@ -117,11 +122,12 @@ fun MainScreen(
     menuRecipe?.let { recipe ->
         DropdownMenu(
             expanded = true,
+            offset = with(density) { DpOffset(menuOffset.x.toDp(), menuOffset.y.toDp()) },
             onDismissRequest = { menuRecipe = null },
         ) {
             DropdownMenuItem(
                 text = { Text("Share") },
-                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                leadingIcon = { Icon(Octicons.Share16, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 onClick = {
                     menuRecipe = null
                     val intent = Intent(Intent.ACTION_SEND).apply {
@@ -134,7 +140,7 @@ fun MainScreen(
             )
             DropdownMenuItem(
                 text = { Text("Delete") },
-                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                leadingIcon = { Icon(Octicons.Trash16, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 onClick = {
                     menuRecipe = null
                     pendingDelete = recipe
@@ -182,17 +188,23 @@ private fun SortToggle(current: SortKey, onSelect: (SortKey) -> Unit) {
 private fun RecipeCard(
     recipe: Recipe,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (IntOffset) -> Unit,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        modifier = Modifier.fillMaxWidth()
+            .pointerInput(recipe.id) {
+                detectTapGestures(
+                    onTap = { onClick() },
+                    onLongPress = { offset -> onLongClick(IntOffset(offset.x.toInt(), offset.y.toInt())) },
+                )
+            },
     ) {
         Column {
             if (recipe.imageUrl != null) {
                 AsyncImage(
                     model = recipe.imageUrl,
                     contentDescription = recipe.title,
-                    modifier = Modifier.fillMaxWidth().height(120.dp),
+                    modifier = Modifier.fillMaxWidth().height(160.dp),
                 )
             }
             Column(modifier = Modifier.padding(12.dp)) {

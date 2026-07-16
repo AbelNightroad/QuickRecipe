@@ -89,7 +89,7 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
-    implementation(libs.font.awesome)
+    implementation(libs.octicons)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

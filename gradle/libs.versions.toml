@@ -38,7 +38,7 @@ androidx-material-icons-extended = { group = "androidx.compose.material", name =
 
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version = "3.1.0" }
 coil-network = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version = "3.1.0" }
-font-awesome = { group = "br.com.devsrsouza.compose.icons.android", name = "font-awesome", version = "1.0.0" }
+octicons = { group = "br.com.devsrsouza.compose.icons.android", name = "octicons", version = "1.0.0" }
 
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }

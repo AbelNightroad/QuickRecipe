@@ -73,6 +73,7 @@ class RecipeEditViewModel(
     fun onStepsChange(value: String) = _state.update { it.copy(stepsText = value) }
     fun onCuisineChange(value: Cuisine) = _state.update { it.copy(cuisine = value) }
     fun onSourceUrlChange(value: String) = _state.update { it.copy(sourceUrl = value) }
+    fun onImageUrlChange(value: String) = _state.update { it.copy(imageUrl = value.ifBlank { null }) }
 
     fun importFromUrl() {
         val url = _state.value.sourceUrl

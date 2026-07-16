@@ -15,11 +15,11 @@ test:
 # Non-Robolectric unit tests (domain, backup, importer, view models).
 test-fast:
 	$(GRADLE) :app:testDebugUnitTest \
-		--tests "com.example.quickcooking.data.backup.*" \
-		--tests "com.example.quickcooking.data.import.*" \
-		--tests "com.example.quickcooking.domain.*" \
-		--tests "com.example.quickcooking.theme.*" \
-		--tests "com.example.quickcooking.ui.*"
+		--tests "com.github.abelnightroad.data.backup.*" \
+		--tests "com.github.abelnightroad.data.import.*" \
+		--tests "com.github.abelnightroad.domain.*" \
+		--tests "com.github.abelnightroad.theme.*" \
+		--tests "com.github.abelnightroad.ui.*"
 
 install:
 	$(GRADLE) :app:installDebug
