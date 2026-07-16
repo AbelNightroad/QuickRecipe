@@ -2,6 +2,12 @@ package com.github.abelnightroad.domain
 
 import java.time.Instant
 
+fun String.toTitleCase(): String =
+    split(Regex("\\s+")).filter { it.isNotBlank() }
+        .joinToString(" ") { part ->
+            part.lowercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        }
+
 data class Recipe(
     val id: Long = 0,
     val title: String,

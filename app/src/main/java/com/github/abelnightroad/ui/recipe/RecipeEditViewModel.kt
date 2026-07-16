@@ -7,6 +7,7 @@ import com.github.abelnightroad.data.import.ImportException
 import com.github.abelnightroad.data.import.RecipeImporter
 import com.github.abelnightroad.data.repository.RecipeRepository
 import com.github.abelnightroad.domain.Recipe
+import com.github.abelnightroad.domain.toTitleCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
+import java.net.HttpURLConnection
 import java.net.URL
 
 data class RecipeEditState(
@@ -30,6 +31,7 @@ data class RecipeEditState(
     val readOnly: Boolean = false,
     val error: String? = null,
     val importing: Boolean = false,
+    val isSaving: Boolean = false,
 )
 
 class RecipeEditViewModel(
@@ -37,9 +39,7 @@ class RecipeEditViewModel(
     private val repository: RecipeRepository,
     private val importer: RecipeImporter,
     private val fetchHtml: suspend (String) -> String = { url ->
-        withContext(Dispatchers.IO) {
-            java.net.URL(url).readText()
-        }
+        withContext(Dispatchers.IO) { fetchWithTimeout(url) }
     },
 ) : ViewModel() {
 
@@ -50,19 +50,35 @@ class RecipeEditViewModel(
         if (recipe == null) {
             _state.value = RecipeEditState()
         } else {
-            _state.value = RecipeEditState(
-                id = recipe.id,
-                title = recipe.title,
-                ingredientsText = recipe.ingredients.joinToString("\n"),
-                stepsText = recipe.steps.joinToString("\n"),
-                cuisine = recipe.cuisine,
-                notesText = recipe.notes,
-                sourceUrl = recipe.sourceUrl ?: "",
-                imageUrl = recipe.imageUrl,
-                isEditing = true,
-                readOnly = true,
-            )
+            applyRecipe(recipe)
         }
+    }
+
+    fun open(recipeId: Long?) {
+        if (recipeId == null) {
+            _state.value = RecipeEditState()
+            return
+        }
+        viewModelScope.launch {
+            repository.getById(recipeId).collect { full ->
+                full?.let { applyRecipe(it) }
+            }
+        }
+    }
+
+    private fun applyRecipe(recipe: Recipe) {
+        _state.value = RecipeEditState(
+            id = recipe.id,
+            title = recipe.title,
+            ingredientsText = recipe.ingredients.joinToString("\n"),
+            stepsText = recipe.steps.joinToString("\n"),
+            cuisine = recipe.cuisine,
+            notesText = recipe.notes,
+            sourceUrl = recipe.sourceUrl ?: "",
+            imageUrl = recipe.imageUrl,
+            isEditing = true,
+            readOnly = true,
+        )
     }
 
     fun startEditing() {
@@ -72,7 +88,7 @@ class RecipeEditViewModel(
     fun onTitleChange(value: String) = _state.update { it.copy(title = value) }
     fun onIngredientsChange(value: String) = _state.update { it.copy(ingredientsText = value) }
     fun onStepsChange(value: String) = _state.update { it.copy(stepsText = value) }
-    fun onCuisineChange(value: String) = _state.update { it.copy(cuisine = value) }
+    fun onCuisineChange(value: String) = _state.update { it.copy(cuisine = value.toTitleCase()) }
     fun onNotesChange(value: String) = _state.update { it.copy(notesText = value) }
     fun onSourceUrlChange(value: String) = _state.update { it.copy(sourceUrl = value) }
     fun onImageUrlChange(value: String) = _state.update { it.copy(imageUrl = value.ifBlank { null }) }
@@ -109,44 +125,46 @@ class RecipeEditViewModel(
 
     suspend fun save(): Result<Long> {
         val s = _state.value
-        val localImage = if (!s.imageUrl.isNullOrBlank() && s.imageUrl!!.startsWith("http")) {
-            downloadImageToCache(s.imageUrl!!)
-        } else {
-            s.imageUrl
-        }
+        _state.update { it.copy(isSaving = true, error = null) }
         val recipe = Recipe(
             id = s.id,
             title = s.title,
             ingredients = s.ingredientsText.lines().map { it.trim() }.filter { it.isNotBlank() },
             steps = s.stepsText.lines().map { it.trim() }.filter { it.isNotBlank() },
-            cuisine = s.cuisine.trim(),
+            cuisine = s.cuisine.toTitleCase(),
             notes = s.notesText.trim(),
             sourceUrl = s.sourceUrl.takeIf { it.isNotBlank() },
-            imageUrl = localImage,
+            imageUrl = s.imageUrl?.takeIf { it.isNotBlank() },
         )
         val result = if (s.isEditing) {
             repository.update(recipe).map { recipe.id }
         } else {
             repository.insert(recipe)
         }
-        result.onFailure { _state.update { it.copy(error = it.error ?: "Invalid recipe.") } }
+        _state.update {
+            it.copy(
+                isSaving = false,
+                error = if (result.isFailure) it.error ?: "Invalid recipe." else null,
+                cuisine = recipe.cuisine,
+            )
+        }
         return result
-    }
-
-    private suspend fun downloadImageToCache(url: String): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val ext = url.substringAfterLast('.', "jpg").substringBefore('?').take(4)
-            val file = File(application.cacheDir, "recipe_img_${System.currentTimeMillis()}.$ext")
-            URL(url).openStream().use { input ->
-                file.outputStream().use { output -> input.copyTo(output) }
-            }
-            file.absolutePath
-        }.getOrNull()
     }
 
     fun saveAndThen(onSaved: () -> Unit) {
         viewModelScope.launch {
             if (save().isSuccess) onSaved()
         }
+    }
+}
+
+private fun fetchWithTimeout(url: String, timeoutMs: Int = 15_000): String {
+    val connection = URL(url).openConnection() as HttpURLConnection
+    connection.connectTimeout = timeoutMs
+    connection.readTimeout = timeoutMs
+    try {
+        return connection.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        connection.disconnect()
     }
 }
