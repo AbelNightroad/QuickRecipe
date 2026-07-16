@@ -25,7 +25,7 @@ import com.github.abelnightroad.ui.theme.AppTheme
 private sealed interface Screen {
     data object Main : Screen
     data object Settings : Screen
-    data class Recipe(val recipe: com.github.abelnightroad.domain.Recipe? = null) : Screen
+    data class Recipe(val recipeId: Long? = null) : Screen
 }
 
 private val ScreenSaver = Saver<Screen, String>(
@@ -33,13 +33,16 @@ private val ScreenSaver = Saver<Screen, String>(
         when (screen) {
             Screen.Main -> "main"
             Screen.Settings -> "settings"
-            is Screen.Recipe -> "recipe"
+            is Screen.Recipe -> "recipe:${screen.recipeId ?: 0}"
         }
     },
     restore = { value ->
-        when (value) {
-            "settings" -> Screen.Settings
-            "recipe" -> Screen.Recipe()
+        when {
+            value == "settings" -> Screen.Settings
+            value.startsWith("recipe:") -> {
+                val id = value.removePrefix("recipe:").toLongOrNull() ?: 0L
+                Screen.Recipe(recipeId = id.takeIf { it != 0L })
+            }
             else -> Screen.Main
         }
     },
@@ -63,7 +66,7 @@ fun QuickCookingApp(application: QuickCookingApplication) {
                     viewModel = viewModel,
                     onOpenSettings = { screen = Screen.Settings },
                     onAddRecipe = { screen = Screen.Recipe() },
-                    onEditRecipe = { screen = Screen.Recipe(it) },
+                    onEditRecipe = { screen = Screen.Recipe(it.id) },
                 )
             }
 
@@ -75,7 +78,7 @@ fun QuickCookingApp(application: QuickCookingApplication) {
             is Screen.Recipe -> {
                 val viewModel = viewModel<RecipeEditViewModel>(factory = application.viewModelFactory)
                 LaunchedEffect(current) {
-                    viewModel.open(current.recipe)
+                    viewModel.open(current.recipeId)
                 }
                 RecipeScreen(
                     viewModel = viewModel,
