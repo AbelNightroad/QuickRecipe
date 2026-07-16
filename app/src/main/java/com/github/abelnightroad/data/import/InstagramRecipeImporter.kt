@@ -1,6 +1,7 @@
 package com.github.abelnightroad.data.import
 
 import com.github.abelnightroad.domain.Recipe
+import com.github.abelnightroad.domain.toTitleCase
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
@@ -22,7 +23,7 @@ import org.jsoup.nodes.Document
  */
 class InstagramRecipeImporter : RecipeImporter {
 
-    override suspend fun parse(html: String, sourceUrl: String): Recipe {
+    override suspend fun parse(html: String, sourceUrl: String): Recipe = runCatching {
         val doc = Jsoup.parse(html)
         val username = extractUsername(doc)
         val caption = extractCaption(doc)
@@ -34,13 +35,17 @@ class InstagramRecipeImporter : RecipeImporter {
 
         val recipeTitle = if (title.isNotBlank()) title
             else if (username != null) "$username's reel" else "Instagram reel"
-        return Recipe(
+        val cuisine = extractCuisine(doc).toTitleCase()
+        Recipe(
             title = recipeTitle,
             ingredients = ingredients,
             steps = steps,
-            cuisine = "",
+            cuisine = cuisine,
             sourceUrl = sourceUrl,
         )
+    }.getOrElse { e ->
+        if (e is ImportException) throw e
+        throw ImportException("Could not read this Instagram page (it may be login-walled or unavailable).")
     }
 
     private fun extractUsername(doc: Document): String? =
@@ -135,9 +140,18 @@ class InstagramRecipeImporter : RecipeImporter {
         return line.removeSuffix(":").trim()
     }
 
+    private fun extractCuisine(doc: Document): String {
+        val text = doc.selectFirst("meta[property=og:description]")?.attr("content").orEmpty()
+        val match = CUISINE_KEYWORDS.firstOrNull { kw ->
+            text.contains(Regex("(?i)\\b$kw\\b"))
+        }
+        return match?.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() } ?: ""
+    }
+
     private fun isIngredientLine(line: String): Boolean {
         if (MEASURE_UNITS.any { unit -> line.contains(Regex("(?i)\\b$unit\\b")) }) return true
         if (line.matches(Regex("^\\d+.*"))) return true
+        if (line.contains(Regex("[,]"))) return true
         return false
     }
 
@@ -152,6 +166,10 @@ class InstagramRecipeImporter : RecipeImporter {
             "cup", "tbsp", "tsp", "tablespoon", "teaspoon", "lb", "lbs", "oz", "g", "kg",
             "ml", "l", "pieces", "piece", "pack", "clove", "cloves", "pinch", "can", "cans",
             "slice", "slices", "bunch", "stalk", "stalks", "sprig", "dash", "quart", "pint",
+        )
+        private val CUISINE_KEYWORDS = listOf(
+            "Chinese", "Thai", "Japanese", "Korean", "Italian", "Mexican", "Indian",
+            "Vietnamese", "French", "Spanish", "Greek",
         )
     }
 }

@@ -1,6 +1,7 @@
 package com.github.abelnightroad.data.import
 
 import com.github.abelnightroad.domain.Recipe
+import com.github.abelnightroad.domain.toTitleCase
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -60,16 +61,22 @@ class JsonLdRecipeImporter : RecipeImporter {
             ?: throw ImportException("Recipe JSON-LD is missing a name.")
         val ingredients = obj["recipeIngredient"]
             ?.asStringList()
-            ?: throw ImportException("Recipe JSON-LD has no recipeIngredient list.")
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
 
         val steps = obj["recipeInstructions"]
             ?.let { extractSteps(it) }
             .orEmpty()
 
+        if (ingredients.isEmpty() && steps.isEmpty()) {
+            throw ImportException("Recipe JSON-LD has neither ingredients nor steps.")
+        }
+
         val cuisine = obj["recipeCuisine"]
             ?.asStringList()
             ?.firstOrNull()
             ?.takeIf { it.isNotBlank() }
+            ?.toTitleCase()
             ?: ""
 
         val imageUrl = obj["image"]?.let { extractImageUrl(it) }
