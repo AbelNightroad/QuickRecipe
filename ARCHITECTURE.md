@@ -71,4 +71,12 @@ No Navigation component. `QuickCookingApp` holds a `Screen` (`Main`/`Settings`/`
 - FAB -> `RecipeScreen` (blank add form; re-opening always starts blank). Tapping a card -> read-only details with an edit button.
 ## Commit conventions
 
+- Commit after **every** discrete change — each feature, fix, chore, or refactor gets its own commit.
 - Never add `Co-Authored-By` trailer lines (e.g. `Co-Authored-By: Claude ...`) to commit messages. Commit as the human author only.
+
+## UI conventions
+
+- **Icons**: FontAwesome (`compose.icons.FontAwesomeIcons`) is used app-wide (Settings gear, FAB plus, etc.). Material icons are reserved for standard system affordances (back, share, delete in menus).
+- **Main grid**: `FloatingActionButton` (+) adds a recipe. Recipe cards have **no image cover**; long-press opens a context `DropdownMenu` with **Share** (plain-text `Intent`) and **Delete** (confirm dialog).
+- **Settings**: backup = Export (writes JSON to `cacheDir`, shared via `FileProvider`) + Import from a picked JSON file. No paste-JSON field.
+- **Share**: `Recipe.toShareText()` builds a plain-text summary (title, cuisine, source, ingredients, numbered steps).

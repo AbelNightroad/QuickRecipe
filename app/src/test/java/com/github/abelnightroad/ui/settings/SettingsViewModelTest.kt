@@ -2,6 +2,7 @@ package com.github.abelnightroad.ui.settings
 
 import com.github.abelnightroad.data.repository.FakeRecipeRepository
 import com.github.abelnightroad.data.settings.FakeUserPreferencesRepository
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,7 +27,7 @@ class SettingsViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = SettingsViewModel(prefs, repository)
+        vm = SettingsViewModel(prefs, repository, File.createTempFile("qcb", "backup").parentFile!!)
     }
 
     @After
@@ -47,10 +48,10 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `exportBackup produces json text`() = runTest {
+    fun `exportBackup produces a json file`() = runTest {
         vm.exportBackup()
-        assertNotNull(vm.backupText.value)
-        assertTrue(vm.backupText.value!!.contains("recipes"))
+        assertNotNull(vm.exportedFile.value)
+        assertTrue(vm.exportedFile.value!!.readText().contains("recipes"))
     }
 
     @Test
