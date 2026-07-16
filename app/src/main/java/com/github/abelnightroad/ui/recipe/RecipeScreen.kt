@@ -229,9 +229,11 @@ fun RecipeScreen(
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
         HorizontalDivider()
-        content()
+        Column(modifier = Modifier.padding(top = 8.dp)) {
+            content()
+        }
     }
 }
