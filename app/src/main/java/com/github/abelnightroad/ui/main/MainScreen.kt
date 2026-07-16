@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -51,9 +52,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.ContentScale
 import com.github.abelnightroad.data.db.SortKey
 import com.github.abelnightroad.domain.Recipe
+
+private val COVER_SIZE = 160.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -204,12 +207,19 @@ private fun RecipeCard(
                 AsyncImage(
                     model = recipe.imageUrl,
                     contentDescription = recipe.title,
-                    modifier = Modifier.fillMaxWidth().height(160.dp),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(COVER_SIZE),
                 )
             }
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(recipe.title, style = MaterialTheme.typography.titleMedium)
-                Text(recipe.cuisine.displayName, style = MaterialTheme.typography.bodySmall)
+                if (recipe.cuisine.isNotBlank()) {
+                    SuggestionChip(
+                        onClick = { },
+                        label = { Text(recipe.cuisine) },
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
         }
     }

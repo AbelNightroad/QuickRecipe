@@ -1,6 +1,5 @@
 package com.github.abelnightroad.data.import
 
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -29,7 +28,7 @@ class InstagramRecipeImporter : RecipeImporter {
             title = title,
             ingredients = ingredients,
             steps = steps,
-            cuisine = Cuisine.OTHER,
+            cuisine = "",
             sourceUrl = sourceUrl,
         )
     }

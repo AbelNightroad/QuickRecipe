@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.github.abelnightroad.data.import.ImportException
 import com.github.abelnightroad.data.import.RecipeImporter
 import com.github.abelnightroad.data.repository.RecipeRepository
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +22,8 @@ data class RecipeEditState(
     val title: String = "",
     val ingredientsText: String = "",
     val stepsText: String = "",
-    val cuisine: Cuisine = Cuisine.OTHER,
+    val cuisine: String = "",
+    val notesText: String = "",
     val sourceUrl: String = "",
     val imageUrl: String? = null,
     val isEditing: Boolean = false,
@@ -56,6 +56,7 @@ class RecipeEditViewModel(
                 ingredientsText = recipe.ingredients.joinToString("\n"),
                 stepsText = recipe.steps.joinToString("\n"),
                 cuisine = recipe.cuisine,
+                notesText = recipe.notes,
                 sourceUrl = recipe.sourceUrl ?: "",
                 imageUrl = recipe.imageUrl,
                 isEditing = true,
@@ -71,7 +72,8 @@ class RecipeEditViewModel(
     fun onTitleChange(value: String) = _state.update { it.copy(title = value) }
     fun onIngredientsChange(value: String) = _state.update { it.copy(ingredientsText = value) }
     fun onStepsChange(value: String) = _state.update { it.copy(stepsText = value) }
-    fun onCuisineChange(value: Cuisine) = _state.update { it.copy(cuisine = value) }
+    fun onCuisineChange(value: String) = _state.update { it.copy(cuisine = value) }
+    fun onNotesChange(value: String) = _state.update { it.copy(notesText = value) }
     fun onSourceUrlChange(value: String) = _state.update { it.copy(sourceUrl = value) }
     fun onImageUrlChange(value: String) = _state.update { it.copy(imageUrl = value.ifBlank { null }) }
 
@@ -94,6 +96,7 @@ class RecipeEditViewModel(
                         ingredientsText = recipe.ingredients.joinToString("\n"),
                         stepsText = recipe.steps.joinToString("\n"),
                         cuisine = recipe.cuisine,
+                        notesText = recipe.notes,
                         imageUrl = recipe.imageUrl,
                     )
                 }
@@ -116,7 +119,8 @@ class RecipeEditViewModel(
             title = s.title,
             ingredients = s.ingredientsText.lines().map { it.trim() }.filter { it.isNotBlank() },
             steps = s.stepsText.lines().map { it.trim() }.filter { it.isNotBlank() },
-            cuisine = s.cuisine,
+            cuisine = s.cuisine.trim(),
+            notes = s.notesText.trim(),
             sourceUrl = s.sourceUrl.takeIf { it.isNotBlank() },
             imageUrl = localImage,
         )

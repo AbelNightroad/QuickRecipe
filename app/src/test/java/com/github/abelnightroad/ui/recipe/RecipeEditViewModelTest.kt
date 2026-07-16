@@ -3,7 +3,6 @@ package com.github.abelnightroad.ui.recipe
 import android.app.Application
 import com.github.abelnightroad.data.import.JsonLdRecipeImporter
 import com.github.abelnightroad.data.repository.FakeRecipeRepository
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,7 +38,7 @@ class RecipeEditViewModelTest {
         vm.onTitleChange("Mapo Tofu")
         vm.onIngredientsChange("Tofu\nChili")
         vm.onStepsChange("Cook")
-        vm.onCuisineChange(Cuisine.CHINESE)
+        vm.onCuisineChange("Chinese")
 
         val id = vm.save().getOrThrow()
 
@@ -47,7 +46,7 @@ class RecipeEditViewModelTest {
         val stored = repository.current().first()
         assertEquals("Mapo Tofu", stored.title)
         assertEquals(listOf("Tofu", "Chili"), stored.ingredients)
-        assertEquals(Cuisine.CHINESE, stored.cuisine)
+        assertEquals("Chinese", stored.cuisine)
     }
 
     @Test
@@ -66,7 +65,7 @@ class RecipeEditViewModelTest {
             title = "Pad Thai",
             ingredients = listOf("Noodles"),
             steps = listOf("Boil"),
-            cuisine = Cuisine.THAI,
+            cuisine = "Thai",
         )
         vm.open(existing)
 
@@ -96,7 +95,7 @@ class RecipeEditViewModelTest {
         val state = vm.state.value
         assertEquals("Sushi", state.title)
         assertEquals(listOf("Rice"), state.ingredientsText.lines())
-        assertEquals(Cuisine.JAPANESE, state.cuisine)
+        assertEquals("Japanese", state.cuisine)
         assertEquals(false, state.importing)
     }
 }

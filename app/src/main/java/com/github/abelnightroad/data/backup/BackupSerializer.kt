@@ -1,6 +1,5 @@
 package com.github.abelnightroad.data.backup
 
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -15,6 +14,7 @@ private data class BackupRecipe(
     val ingredients: List<String>,
     val steps: List<String>,
     val cuisine: String,
+    val notes: String = "",
     val sourceUrl: String?,
     val imageUrl: String? = null,
 )
@@ -38,7 +38,8 @@ object BackupSerializer {
                     title = it.title,
                     ingredients = it.ingredients,
                     steps = it.steps,
-                    cuisine = it.cuisine.displayName,
+                    cuisine = it.cuisine,
+                    notes = it.notes,
                     sourceUrl = it.sourceUrl,
                     imageUrl = it.imageUrl,
                 )
@@ -54,7 +55,8 @@ object BackupSerializer {
                 title = it.title,
                 ingredients = it.ingredients,
                 steps = it.steps,
-                cuisine = Cuisine.fromDisplayName(it.cuisine),
+                cuisine = it.cuisine,
+                notes = it.notes,
                 sourceUrl = it.sourceUrl,
                 imageUrl = it.imageUrl,
                 createdAt = Instant.now(),

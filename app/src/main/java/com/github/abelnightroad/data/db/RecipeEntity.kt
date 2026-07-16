@@ -10,6 +10,7 @@ data class RecipeEntity(
     val ingredients: String,
     val steps: String,
     val cuisine: String,
+    val notes: String = "",
     val sourceUrl: String?,
     val imageUrl: String? = null,
     val createdAt: Long,

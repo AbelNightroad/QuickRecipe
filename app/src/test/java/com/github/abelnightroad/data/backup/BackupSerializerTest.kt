@@ -1,6 +1,5 @@
 package com.github.abelnightroad.data.backup
 
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,7 +13,8 @@ class BackupSerializerTest {
                 title = "Mapo Tofu",
                 ingredients = listOf("Tofu", "Chili"),
                 steps = listOf("Cook"),
-                cuisine = Cuisine.CHINESE,
+                cuisine = "Chinese",
+                notes = "Use aged doubanjiang.",
                 sourceUrl = "https://example.com/mapo",
             ),
         )
@@ -24,16 +24,17 @@ class BackupSerializerTest {
 
         assertEquals(1, restored.size)
         assertEquals("Mapo Tofu", restored.first().title)
-        assertEquals(Cuisine.CHINESE, restored.first().cuisine)
+        assertEquals("Chinese", restored.first().cuisine)
+        assertEquals("Use aged doubanjiang.", restored.first().notes)
         assertEquals(listOf("Tofu", "Chili"), restored.first().ingredients)
         assertEquals(listOf("Cook"), restored.first().steps)
         assertEquals("https://example.com/mapo", restored.first().sourceUrl)
     }
 
     @Test
-    fun `unknown cuisine falls back to Other`() {
-        val json = """{"version":1,"recipes":[{"title":"X","ingredients":["a"],"steps":["s"],"cuisine":"French","sourceUrl":null}]}"""
+    fun `free text cuisine is preserved on round trip`() {
+        val json = """{"version":1,"recipes":[{"title":"X","ingredients":["a"],"steps":["s"],"cuisine":"French","notes":"","sourceUrl":null}]}"""
         val restored = BackupSerializer.deserialize(json)
-        assertEquals(Cuisine.OTHER, restored.first().cuisine)
+        assertEquals("French", restored.first().cuisine)
     }
 }

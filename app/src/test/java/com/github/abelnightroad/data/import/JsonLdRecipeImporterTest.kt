@@ -1,6 +1,5 @@
 package com.github.abelnightroad.data.import
 
-import com.github.abelnightroad.domain.Cuisine
 import kotlin.test.fail
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -30,7 +29,7 @@ class JsonLdRecipeImporterTest {
         val recipe = importer.parse(html, "https://example.com/mapo")
 
         assertEquals("Mapo Tofu", recipe.title)
-        assertEquals(Cuisine.CHINESE, recipe.cuisine)
+        assertEquals("Chinese", recipe.cuisine)
         assertEquals(listOf("Tofu", "Chili"), recipe.ingredients)
         assertEquals(listOf("Heat oil", "Add tofu"), recipe.steps)
         assertEquals("https://example.com/mapo", recipe.sourceUrl)
@@ -59,7 +58,7 @@ class JsonLdRecipeImporterTest {
 
         val recipe = importer.parse(html, "https://example.com/sushi")
         assertEquals("Sushi", recipe.title)
-        assertEquals(Cuisine.JAPANESE, recipe.cuisine)
+        assertEquals("Japanese", recipe.cuisine)
     }
 
     @Test
@@ -112,7 +111,7 @@ class JsonLdRecipeImporterTest {
         val recipe = importer.parse(html, "https://aaronandclaire.com/easy-lo-mein-recipe/")
 
         assertEquals("Chinese Lo Mein", recipe.title)
-        assertEquals(Cuisine.CHINESE, recipe.cuisine)
+        assertEquals("Chinese", recipe.cuisine)
         assertEquals(
             listOf(
                 "Cut the beef into bite-sized pieces.",
@@ -166,7 +165,7 @@ class JsonLdRecipeImporterTest {
         val recipe = importer.parse(html, "https://www.allrecipes.com/japanese-potato-salad-recipe-11949566")
 
         assertEquals("Japanese Potato Salad", recipe.title)
-        assertEquals(Cuisine.JAPANESE, recipe.cuisine)
+        assertEquals("Japanese", recipe.cuisine)
         assertEquals(
             listOf("Boil potatoes until tender.", "Mix with dressing and chill."),
             recipe.steps,

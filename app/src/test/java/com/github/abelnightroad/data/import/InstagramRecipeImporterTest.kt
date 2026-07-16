@@ -1,6 +1,5 @@
 package com.github.abelnightroad.data.import
 
-import com.github.abelnightroad.domain.Cuisine
 import kotlin.test.fail
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -34,7 +33,7 @@ class InstagramRecipeImporterTest {
         val recipe = importer.parse(html, "https://www.instagram.com/reel/abc")
 
         assertEquals("chef_lee's reel", recipe.title)
-        assertEquals(Cuisine.OTHER, recipe.cuisine)
+        assertEquals("", recipe.cuisine)
         assertEquals(listOf("Tofu", "Chili"), recipe.ingredients)
         assertEquals(listOf("Heat oil", "Add tofu"), recipe.steps)
         assertEquals("https://www.instagram.com/reel/abc", recipe.sourceUrl)

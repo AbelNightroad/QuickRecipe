@@ -2,7 +2,6 @@ package com.github.abelnightroad.data.repository
 
 import com.github.abelnightroad.data.backup.BackupSerializer
 import com.github.abelnightroad.data.db.SortKey
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,7 +21,7 @@ class FakeRecipeRepository(
             when (sortKey) {
                 SortKey.NAME -> list.sortedBy { it.title.lowercase() }
                 SortKey.CUISINE -> list.sortedWith(
-                    compareBy({ cuisineOrder(it.cuisine) }, { it.title.lowercase() }),
+                    compareBy({ it.cuisine.lowercase() }, { it.title.lowercase() }),
                 )
             }
         }
@@ -69,11 +68,4 @@ class FakeRecipeRepository(
     }
 
     fun current(): List<Recipe> = store.value
-}
-
-private fun cuisineOrder(cuisine: Cuisine): Int = when (cuisine) {
-    Cuisine.CHINESE -> 0
-    Cuisine.THAI -> 1
-    Cuisine.JAPANESE -> 2
-    Cuisine.OTHER -> 3
 }

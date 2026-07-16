@@ -7,7 +7,8 @@ data class Recipe(
     val title: String,
     val ingredients: List<String>,
     val steps: List<String>,
-    val cuisine: Cuisine,
+    val cuisine: String = "",
+    val notes: String = "",
     val sourceUrl: String? = null,
     val imageUrl: String? = null,
     val createdAt: Instant = Instant.now(),
@@ -23,7 +24,7 @@ data class Recipe(
 
     fun toShareText(): String = buildString {
         appendLine(title)
-        appendLine("Cuisine: ${cuisine.displayName}")
+        if (cuisine.isNotBlank()) appendLine("Cuisine: $cuisine")
         if (!sourceUrl.isNullOrBlank()) appendLine("Source: $sourceUrl")
         appendLine()
         appendLine("Ingredients")
@@ -31,5 +32,10 @@ data class Recipe(
         appendLine()
         appendLine("Steps")
         steps.forEachIndexed { i, step -> appendLine("${i + 1}. $step") }
+        if (notes.isNotBlank()) {
+            appendLine()
+            appendLine("Notes")
+            appendLine(notes)
+        }
     }
 }

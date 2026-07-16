@@ -23,15 +23,7 @@ interface RecipeDao {
     @Query("SELECT * FROM recipes ORDER BY title COLLATE NOCASE ASC")
     fun observeAllByName(): Flow<List<RecipeEntity>>
 
-    @Query(
-        """SELECT * FROM recipes
-        ORDER BY CASE cuisine
-            WHEN 'Chinese' THEN 0
-            WHEN 'Thai' THEN 1
-            WHEN 'Japanese' THEN 2
-            ELSE 3 END,
-        title COLLATE NOCASE ASC""",
-    )
+    @Query("SELECT * FROM recipes ORDER BY cuisine COLLATE NOCASE ASC, title COLLATE NOCASE ASC")
     fun observeAllByCuisine(): Flow<List<RecipeEntity>>
 
     @Query("SELECT * FROM recipes WHERE id = :id")

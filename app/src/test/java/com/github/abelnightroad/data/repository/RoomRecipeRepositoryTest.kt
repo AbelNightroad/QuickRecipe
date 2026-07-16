@@ -5,7 +5,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.abelnightroad.data.db.AppDatabase
 import com.github.abelnightroad.data.db.SortKey
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -41,7 +40,7 @@ class RoomRecipeRepositoryTest {
         db.close()
     }
 
-    private fun recipe(title: String, cuisine: Cuisine) = Recipe(
+    private fun recipe(title: String, cuisine: String) = Recipe(
         title = title,
         ingredients = listOf("a"),
         steps = listOf("s"),
@@ -50,8 +49,8 @@ class RoomRecipeRepositoryTest {
 
     @Test
     fun `inserted recipes are emitted sorted by name`() = runTest {
-        repository.insert(recipe("B", Cuisine.THAI))
-        repository.insert(recipe("A", Cuisine.CHINESE))
+        repository.insert(recipe("B", "Thai"))
+        repository.insert(recipe("A", "Chinese"))
 
         val result = repository.recipes(SortKey.NAME).first().map { it.title }
         assertEquals(listOf("A", "B"), result)
@@ -59,21 +58,21 @@ class RoomRecipeRepositoryTest {
 
     @Test
     fun `insert returns the generated id`() = runTest {
-        val id = repository.insert(recipe("X", Cuisine.OTHER)).getOrThrow()
+        val id = repository.insert(recipe("X", "Other")).getOrThrow()
         assertEquals(1L, id)
         assertEquals("X", repository.getById(id).first()?.title)
     }
 
     @Test
     fun `invalid recipe is rejected on insert`() = runTest {
-        val bad = recipe("", Cuisine.OTHER)
+        val bad = recipe("", "Other")
         val result = repository.insert(bad)
         assertTrue(result.isFailure)
     }
 
     @Test
     fun `delete removes the recipe`() = runTest {
-        val id = repository.insert(recipe("Z", Cuisine.JAPANESE)).getOrThrow()
+        val id = repository.insert(recipe("Z", "Japanese")).getOrThrow()
         repository.delete(repository.getById(id).first()!!)
         assertTrue(repository.recipes(SortKey.NAME).first().isEmpty())
     }

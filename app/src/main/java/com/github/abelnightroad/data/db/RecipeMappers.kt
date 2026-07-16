@@ -1,6 +1,5 @@
 package com.github.abelnightroad.data.db
 
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import java.time.Instant
 
@@ -11,7 +10,8 @@ fun RecipeEntity.toDomain(): Recipe = Recipe(
     title = title,
     ingredients = ingredients.split(DELIMITER),
     steps = steps.split(DELIMITER),
-    cuisine = Cuisine.fromDisplayName(cuisine),
+    cuisine = cuisine,
+    notes = notes,
     sourceUrl = sourceUrl,
     imageUrl = imageUrl,
     createdAt = Instant.ofEpochMilli(createdAt),
@@ -23,7 +23,8 @@ fun Recipe.toEntity(): RecipeEntity = RecipeEntity(
     title = title,
     ingredients = ingredients.joinToString(DELIMITER),
     steps = steps.joinToString(DELIMITER),
-    cuisine = cuisine.displayName,
+    cuisine = cuisine,
+    notes = notes,
     sourceUrl = sourceUrl,
     imageUrl = imageUrl,
     createdAt = createdAt.toEpochMilli(),

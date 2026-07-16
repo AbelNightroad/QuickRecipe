@@ -1,6 +1,5 @@
 package com.github.abelnightroad.data.import
 
-import com.github.abelnightroad.domain.Cuisine
 import com.github.abelnightroad.domain.Recipe
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -70,8 +69,8 @@ class JsonLdRecipeImporter : RecipeImporter {
         val cuisine = obj["recipeCuisine"]
             ?.asStringList()
             ?.firstOrNull()
-            ?.let { Cuisine.fromDisplayName(it) }
-            ?: Cuisine.OTHER
+            ?.takeIf { it.isNotBlank() }
+            ?: ""
 
         val imageUrl = obj["image"]?.let { extractImageUrl(it) }
 

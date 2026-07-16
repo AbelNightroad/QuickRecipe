@@ -16,11 +16,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -31,12 +32,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import compose.icons.Octicons
 import compose.icons.octicons.*
 
-import com.github.abelnightroad.domain.Cuisine
+private val COVER_SIZE = 160.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,13 +86,15 @@ fun RecipeScreen(
                     AsyncImage(
                         model = state.imageUrl,
                         contentDescription = state.title,
-                        modifier = Modifier.fillMaxWidth().height(160.dp),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(COVER_SIZE),
                     )
                 } else {
                     AsyncImage(
                         model = state.imageUrl,
                         contentDescription = state.title,
-                        modifier = Modifier.fillMaxWidth().height(160.dp)
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(COVER_SIZE)
                             .clickable { imageUrlInput = state.imageUrl ?: ""; showImageUrlDialog = true },
                     )
                 }
@@ -102,17 +106,29 @@ fun RecipeScreen(
             }
 
             if (state.readOnly) {
-                Text("Cuisine: ${state.cuisine.displayName}")
+                if (state.cuisine.isNotBlank()) {
+                    SuggestionChip(onClick = { }, label = { Text(state.cuisine) })
+                }
                 if (state.sourceUrl.isNotBlank()) {
-                    Text("Source: ${state.sourceUrl}")
+                    Text("Source: ${state.sourceUrl}", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
-                Text("Ingredients", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-                state.ingredientsText.lines().filter { it.isNotBlank() }.forEach {
-                    Text("• $it")
+
+                Section(title = "Ingredients") {
+                    state.ingredientsText.lines().filter { it.isNotBlank() }.forEach {
+                        Text("• $it")
+                    }
                 }
-                Text("Steps", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-                state.stepsText.lines().filter { it.isNotBlank() }.forEach {
-                    Text("• $it")
+
+                Section(title = "Steps") {
+                    state.stepsText.lines().filter { it.isNotBlank() }.forEachIndexed { i, step ->
+                        Text("${i + 1}. $step")
+                    }
+                }
+
+                if (state.notesText.isNotBlank()) {
+                    Section(title = "Notes") {
+                        Text(state.notesText)
+                    }
                 }
             } else {
                 OutlinedTextField(
@@ -123,9 +139,11 @@ fun RecipeScreen(
                     isError = state.error != null && state.title.isBlank(),
                 )
 
-                CuisineDropdown(
-                    selected = state.cuisine,
-                    onSelect = viewModel::onCuisineChange,
+                OutlinedTextField(
+                    value = state.cuisine,
+                    onValueChange = viewModel::onCuisineChange,
+                    label = { Text("Cuisine") },
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 OutlinedTextField(
@@ -153,6 +171,14 @@ fun RecipeScreen(
                     label = { Text("Steps (one per line)") },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 4,
+                )
+
+                OutlinedTextField(
+                    value = state.notesText,
+                    onValueChange = viewModel::onNotesChange,
+                    label = { Text("Notes (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
                 )
 
                 state.error?.let {
@@ -191,31 +217,11 @@ fun RecipeScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CuisineDropdown(
-    selected: Cuisine,
-    onSelect: (Cuisine) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = selected.displayName,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("Cuisine") },
-            modifier = Modifier.fillMaxWidth().menuAnchor(),
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Cuisine.entries.forEach { cuisine ->
-                DropdownMenuItem(
-                    text = { Text(cuisine.displayName) },
-                    onClick = {
-                        onSelect(cuisine)
-                        expanded = false
-                    },
-                )
-            }
-        }
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+        HorizontalDivider()
+        content()
     }
 }

@@ -19,7 +19,7 @@ Settings, dark/light toggle on main, and JSON backup export/import. TDD.
 app/src/main/java/com/github/abelnightroad/
   MainActivity.kt                 # sets Compose content to QuickCookingApp
   QuickCookingApplication.kt      # provides repository/prefs/importer singletons
-  domain/                        # Recipe, Cuisine (value types + validation)
+  domain/                        # Recipe (value type + validation); cuisine is free text
   data/
     db/                        # RecipeEntity, RecipeDao, RecipeMappers, SortKey, AppDatabase
     import/                    # RecipeImporter (iface), JsonLdRecipeImporter, ImportException
@@ -39,7 +39,7 @@ app/src/main/java/com/github/abelnightroad/
 ## Key types
 
 - `Recipe` (`domain`) — `id, title, ingredients, steps, cuisine, sourceUrl, imageUrl, createdAt, updatedAt`; `validate()` rejects blank title/ingredients/steps. `imageUrl` is a remote URL that is downloaded to the app cache dir on save.
-- `Cuisine` — enum `CHINESE|THAI|JAPANESE|OTHER`, `fromDisplayName` (case-insensitive -> OTHER).
+- `Cuisine` — free-text `String` field on `Recipe` (no enum; imported free text preserved as-is).
 - `Theme` (`theme/Theme.kt`) — sealed interface with `light`/`dark` `ColorScheme`; `availableThemes` + `themeByName`. Add a theme = new file implementing `Theme`.
 - `RecipeRepository` — `recipes(sortKey)`, `getById`, `insert`, `update`, `delete`, `exportBackup`, `importBackup` (all `Result`-based).
 - `UserPreferencesRepository` — `userPreferences: Flow<UserPreferences>`; `setTheme`, `setDarkMode`.
