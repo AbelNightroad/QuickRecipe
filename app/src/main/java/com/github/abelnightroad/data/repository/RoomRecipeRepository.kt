@@ -43,7 +43,7 @@ class RoomRecipeRepository(
 
     override suspend fun importBackup(text: String): Result<Unit> = runCatching {
         val recipes = BackupSerializer.deserialize(text)
-        dao.deleteAll()
-        recipes.forEach { dao.insert(it.toEntity()) }
+        recipes.forEach { it.validate().getOrThrow() }
+        dao.replaceAll(recipes.map { it.toEntity() })
     }
 }
