@@ -32,8 +32,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.github.abelnightroad.R
 import com.github.abelnightroad.theme.availableThemes
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,7 +54,7 @@ fun SettingsScreen(
         val success = importResult ?: return@LaunchedEffect
         Toast.makeText(
             context,
-            if (success) "Backup imported" else "Import failed",
+            if (success) context.getString(R.string.import_success) else context.getString(R.string.import_failed),
             Toast.LENGTH_SHORT,
         ).show()
         viewModel.clearImportResult()
@@ -77,7 +79,7 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -95,7 +97,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text("Appearance", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.appearance), style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                     ThemeDropdown(
                         selected = prefs.themeName,
                         expanded = themeExpanded,
@@ -110,7 +112,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text("Backup", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.backup), style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                     val filePicker = rememberLauncherForActivityResult(
                         contract = ActivityResultContracts.GetContent(),
                         onResult = { uri ->
@@ -128,13 +130,13 @@ fun SettingsScreen(
                             onClick = { viewModel.exportBackup() },
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text("Export")
+                            Text(stringResource(R.string.export))
                         }
                         Button(
                             onClick = { filePicker.launch("application/json") },
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text("Import")
+                            Text(stringResource(R.string.import_backup))
                         }
                     }
                 }
@@ -145,10 +147,10 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("About", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-                    Text("QuickCooking — a recipe manager for saving, importing, and organizing your favorite dishes.")
-                    Text("Import recipes from recipe websites or Instagram reels, sort by name or cuisine, and export everything as a JSON backup.")
-                    Text("Version 1.0", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.about), style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.about_description))
+                    Text(stringResource(R.string.about_import_hint))
+                    Text(stringResource(R.string.version), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -171,7 +173,7 @@ private fun ThemeDropdown(
             value = selected,
             onValueChange = {},
             readOnly = true,
-            label = { Text("Theme") },
+            label = { Text(stringResource(R.string.theme_label)) },
             modifier = Modifier.fillMaxWidth().menuAnchor(),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {

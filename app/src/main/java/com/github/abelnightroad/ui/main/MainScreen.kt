@@ -51,9 +51,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import com.github.abelnightroad.data.db.SortKey
 import com.github.abelnightroad.domain.Recipe
 import com.github.abelnightroad.ui.cuisineColor
+import com.github.abelnightroad.R
 
 private val COVER_SIZE = 160.dp
 
@@ -75,25 +77,27 @@ fun MainScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("QuickCooking") },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     SortToggle(sortKey, viewModel::setSortKey)
                     IconButton(onClick = viewModel::toggleDarkMode) {
                         Icon(
                             if (prefs.isDarkMode) Octicons.Moon16 else Octicons.Sun16,
-                            contentDescription = if (prefs.isDarkMode) "Light mode" else "Dark mode",
+                            contentDescription = stringResource(
+                                if (prefs.isDarkMode) R.string.dark_mode_on else R.string.dark_mode_off,
+                            ),
                             modifier = Modifier.size(22.dp),
                         )
                     }
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Octicons.Gear16, contentDescription = "Settings", modifier = Modifier.size(22.dp))
+                        Icon(Octicons.Gear16, contentDescription = stringResource(R.string.settings), modifier = Modifier.size(22.dp))
                     }
                 },
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddRecipe) {
-                Icon(Octicons.Plus16, contentDescription = "Add recipe")
+                Icon(Octicons.Plus16, contentDescription = stringResource(R.string.add_recipe))
             }
         },
     ) { padding ->
@@ -102,7 +106,7 @@ fun MainScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("No recipes yet. Tap + to add one.")
+                Text(stringResource(R.string.empty_recipes))
             }
         } else {
             LazyVerticalGrid(
@@ -141,16 +145,16 @@ fun MainScreen(
     pendingDelete?.let { recipe ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete recipe?") },
-            text = { Text("\"${recipe.title}\" will be removed.") },
+            title = { Text(stringResource(R.string.delete_title)) },
+            text = { Text(stringResource(R.string.delete_confirm, recipe.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.delete(recipe)
                     pendingDelete = null
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -162,13 +166,13 @@ private fun SortToggle(current: SortKey, onSelect: (SortKey) -> Unit) {
         FilterChip(
             selected = current == SortKey.NAME,
             onClick = { onSelect(SortKey.NAME) },
-            label = { Text("Name") },
+            label = { Text(stringResource(R.string.sort_name)) },
             modifier = Modifier.padding(end = 4.dp),
         )
         FilterChip(
             selected = current == SortKey.CUISINE,
             onClick = { onSelect(SortKey.CUISINE) },
-            label = { Text("Cuisine") },
+            label = { Text(stringResource(R.string.sort_cuisine)) },
         )
     }
 }
@@ -223,12 +227,12 @@ private fun RecipeCard(
             onDismissRequest = onDismissMenu,
         ) {
             DropdownMenuItem(
-                text = { Text("Share") },
+                text = { Text(stringResource(R.string.share)) },
                 leadingIcon = { Icon(Octicons.Share16, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 onClick = onShare,
             )
             DropdownMenuItem(
-                text = { Text("Delete") },
+                text = { Text(stringResource(R.string.delete)) },
                 leadingIcon = { Icon(Octicons.Trash16, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 onClick = onDelete,
             )
