@@ -18,9 +18,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -51,7 +49,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import com.github.abelnightroad.data.db.SortKey
@@ -72,10 +69,8 @@ fun MainScreen(
     val sortKey by viewModel.sortKey.collectAsState()
     val prefs by viewModel.preferences.collectAsState()
     val context = LocalContext.current
-    val density = LocalDensity.current
     var pendingDelete by remember { mutableStateOf<Recipe?>(null) }
     var menuRecipe by remember { mutableStateOf<Recipe?>(null) }
-    var menuOffset by remember { mutableStateOf(IntOffset.Zero) }
 
     Scaffold(
         topBar = {
@@ -84,7 +79,11 @@ fun MainScreen(
                 actions = {
                     SortToggle(sortKey, viewModel::setSortKey)
                     IconButton(onClick = viewModel::toggleDarkMode) {
-                        Text(if (prefs.isDarkMode) "☀" else "☾", fontSize = 18.sp)
+                        Icon(
+                            if (prefs.isDarkMode) Octicons.Moon16 else Octicons.Sun16,
+                            contentDescription = if (prefs.isDarkMode) "Light mode" else "Dark mode",
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Octicons.Gear16, contentDescription = "Settings", modifier = Modifier.size(22.dp))
@@ -117,40 +116,25 @@ fun MainScreen(
                     RecipeCard(
                         recipe = recipe,
                         onClick = { onEditRecipe(recipe) },
-                        onLongClick = { offset -> menuRecipe = recipe; menuOffset = offset },
+                        showMenu = menuRecipe == recipe,
+                        onDismissMenu = { menuRecipe = null },
+                        onLongClick = { menuRecipe = recipe },
+                        onShare = {
+                            menuRecipe = null
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, recipe.title)
+                                putExtra(Intent.EXTRA_TEXT, recipe.toShareText())
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Share recipe"))
+                        },
+                        onDelete = {
+                            menuRecipe = null
+                            pendingDelete = recipe
+                        },
                     )
                 }
             }
-        }
-    }
-
-    menuRecipe?.let { recipe ->
-        DropdownMenu(
-            expanded = true,
-            offset = with(density) { DpOffset(menuOffset.x.toDp(), menuOffset.y.toDp()) },
-            onDismissRequest = { menuRecipe = null },
-        ) {
-            DropdownMenuItem(
-                text = { Text("Share") },
-                leadingIcon = { Icon(Octicons.Share16, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                onClick = {
-                    menuRecipe = null
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, recipe.title)
-                        putExtra(Intent.EXTRA_TEXT, recipe.toShareText())
-                    }
-                    context.startActivity(Intent.createChooser(intent, "Share recipe"))
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("Delete") },
-                leadingIcon = { Icon(Octicons.Trash16, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                onClick = {
-                    menuRecipe = null
-                    pendingDelete = recipe
-                },
-            )
         }
     }
 
@@ -193,40 +177,61 @@ private fun SortToggle(current: SortKey, onSelect: (SortKey) -> Unit) {
 private fun RecipeCard(
     recipe: Recipe,
     onClick: () -> Unit,
-    onLongClick: (IntOffset) -> Unit,
+    showMenu: Boolean,
+    onDismissMenu: () -> Unit,
+    onLongClick: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth()
-            .pointerInput(recipe.id) {
-                detectTapGestures(
-                    onTap = { onClick() },
-                    onLongPress = { offset -> onLongClick(IntOffset(offset.x.toInt(), offset.y.toInt())) },
-                )
-            },
-    ) {
-        Column {
-            if (recipe.imageUrl != null) {
-                AsyncImage(
-                    model = recipe.imageUrl,
-                    contentDescription = recipe.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(COVER_SIZE),
-                )
-            }
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(recipe.title, style = MaterialTheme.typography.titleMedium)
-                if (recipe.cuisine.isNotBlank()) {
-                    SuggestionChip(
-                        onClick = { },
-                        label = { Text(recipe.cuisine) },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = cuisineColor(recipe.cuisine),
-                            labelColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        modifier = Modifier.padding(top = 4.dp),
+    Box {
+        Card(
+            modifier = Modifier.fillMaxWidth()
+                .pointerInput(recipe.id) {
+                    detectTapGestures(
+                        onTap = { onClick() },
+                        onLongPress = { onLongClick() },
+                    )
+                },
+        ) {
+            Column {
+                if (recipe.imageUrl != null) {
+                    AsyncImage(
+                        model = recipe.imageUrl,
+                        contentDescription = recipe.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(COVER_SIZE),
                     )
                 }
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(recipe.title, style = MaterialTheme.typography.titleMedium)
+                    if (recipe.cuisine.isNotBlank()) {
+                        SuggestionChip(
+                            onClick = { },
+                            label = { Text(recipe.cuisine) },
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = cuisineColor(recipe.cuisine),
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
             }
+        }
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = onDismissMenu,
+        ) {
+            DropdownMenuItem(
+                text = { Text("Share") },
+                leadingIcon = { Icon(Octicons.Share16, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                onClick = onShare,
+            )
+            DropdownMenuItem(
+                text = { Text("Delete") },
+                leadingIcon = { Icon(Octicons.Trash16, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                onClick = onDelete,
+            )
         }
     }
 }
