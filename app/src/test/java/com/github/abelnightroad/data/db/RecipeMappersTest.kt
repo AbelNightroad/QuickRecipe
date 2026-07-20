@@ -14,7 +14,7 @@ class RecipeMappersTest {
             title = "Test",
             ingredients = listOf("Line one\nLine two", "Plain"),
             steps = listOf("Step\nwith newline"),
-            cuisine = "Chinese",
+            cuisine = listOf("Chinese"),
             notes = "n",
             sourceUrl = null,
             imageUrl = null,

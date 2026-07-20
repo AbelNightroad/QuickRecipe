@@ -9,7 +9,7 @@ data class RecipeEntity(
     val title: String,
     val ingredients: List<String>,
     val steps: List<String>,
-    val cuisine: String,
+    val cuisine: List<String>,
     val notes: String = "",
     val sourceUrl: String?,
     val imageUrl: String? = null,

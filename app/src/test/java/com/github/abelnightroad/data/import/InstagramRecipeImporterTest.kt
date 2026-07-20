@@ -103,7 +103,7 @@ Top with sesame seeds"""
         val recipe = importer.parse(html, "https://www.instagram.com/reel/abc")
 
         assertEquals("Weeknight tofu", recipe.title)
-        assertEquals("", recipe.cuisine)
+        assertEquals(emptyList<String>(), recipe.cuisine)
         assertEquals(listOf("Tofu", "Chili"), recipe.ingredients)
         assertEquals(listOf("Heat oil", "Add tofu"), recipe.steps)
     }

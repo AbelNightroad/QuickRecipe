@@ -40,7 +40,7 @@ class RoomRecipeRepositoryTest {
         db.close()
     }
 
-    private fun recipe(title: String, cuisine: String) = Recipe(
+    private fun recipe(title: String, cuisine: List<String>) = Recipe(
         title = title,
         ingredients = listOf("a"),
         steps = listOf("s"),
@@ -49,8 +49,8 @@ class RoomRecipeRepositoryTest {
 
     @Test
     fun `inserted recipes are emitted sorted by name`() = runTest {
-        repository.insert(recipe("B", "Thai"))
-        repository.insert(recipe("A", "Chinese"))
+        repository.insert(recipe("B", listOf("Thai")))
+        repository.insert(recipe("A", listOf("Chinese")))
 
         val result = repository.recipes(SortKey.NAME).first().map { it.title }
         assertEquals(listOf("A", "B"), result)
@@ -58,21 +58,21 @@ class RoomRecipeRepositoryTest {
 
     @Test
     fun `insert returns the generated id`() = runTest {
-        val id = repository.insert(recipe("X", "Other")).getOrThrow()
+        val id = repository.insert(recipe("X", listOf("Other"))).getOrThrow()
         assertEquals(1L, id)
         assertEquals("X", repository.getById(id).first()?.title)
     }
 
     @Test
     fun `invalid recipe is rejected on insert`() = runTest {
-        val bad = recipe("", "Other")
+        val bad = recipe("", listOf("Other"))
         val result = repository.insert(bad)
         assertTrue(result.isFailure)
     }
 
     @Test
     fun `delete removes the recipe`() = runTest {
-        val id = repository.insert(recipe("Z", "Japanese")).getOrThrow()
+        val id = repository.insert(recipe("Z", listOf("Japanese"))).getOrThrow()
         repository.delete(repository.getById(id).first()!!)
         assertTrue(repository.recipes(SortKey.NAME).first().isEmpty())
     }

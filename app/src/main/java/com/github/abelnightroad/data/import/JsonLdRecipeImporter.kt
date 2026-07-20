@@ -74,10 +74,10 @@ class JsonLdRecipeImporter : RecipeImporter {
 
         val cuisine = obj["recipeCuisine"]
             ?.asStringList()
-            ?.firstOrNull()
-            ?.takeIf { it.isNotBlank() }
-            ?.toTitleCase()
-            ?: ""
+            ?.map { it.toTitleCase() }
+            ?.filter { it.isNotBlank() }
+            ?.distinct()
+            .orEmpty()
 
         val imageUrl = obj["image"]?.let { extractImageUrl(it) }
 

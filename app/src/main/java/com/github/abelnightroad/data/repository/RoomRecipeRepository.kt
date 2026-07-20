@@ -14,7 +14,20 @@ class RoomRecipeRepository(
 ) : RecipeRepository {
 
     override fun recipes(sortKey: SortKey): Flow<List<Recipe>> =
-        dao.observeAllSorted(sortKey).map { it.map { entity -> entity.toDomain() } }
+        dao.observeAllSorted(sortKey).map { list ->
+            list.map { it.toDomain() }.let { recipes ->
+                if (sortKey == SortKey.CUISINE) {
+                    recipes.sortedWith(
+                        compareBy(
+                            { it.cuisine.firstOrNull().orEmpty().lowercase() },
+                            { it.title.lowercase() },
+                        ),
+                    )
+                } else {
+                    recipes
+                }
+            }
+        }
 
     override fun getById(id: Long): Flow<Recipe?> =
         dao.getById(id).map { it?.toDomain() }

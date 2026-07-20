@@ -11,7 +11,7 @@ class RecipeTest {
         title = "Mapo Tofu",
         ingredients = listOf("Tofu", "Chili"),
         steps = listOf("Cook"),
-        cuisine = "Chinese",
+        cuisine = listOf("Chinese"),
     )
 
     @Test

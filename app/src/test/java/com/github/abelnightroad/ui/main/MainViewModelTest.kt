@@ -52,10 +52,10 @@ class MainViewModelTest {
     @Test
     fun `inserted recipe is emitted from the repository`() = runTest {
         repository.insert(
-            Recipe(title = "B", ingredients = listOf("a"), steps = listOf("s"), cuisine = "Other"),
+            Recipe(title = "B", ingredients = listOf("a"), steps = listOf("s"), cuisine = listOf("Other")),
         )
         repository.insert(
-            Recipe(title = "A", ingredients = listOf("a"), steps = listOf("s"), cuisine = "Other"),
+            Recipe(title = "A", ingredients = listOf("a"), steps = listOf("s"), cuisine = listOf("Other")),
         )
         val titles = vm.recipes.first { it.size == 2 }.map { it.title }
         assertEquals(listOf("A", "B"), titles)
@@ -63,7 +63,7 @@ class MainViewModelTest {
 
     @Test
     fun `delete removes the recipe via the repository`() = runTest {
-        val recipe = Recipe(title = "Z", ingredients = listOf("a"), steps = listOf("s"), cuisine = "Other")
+        val recipe = Recipe(title = "Z", ingredients = listOf("a"), steps = listOf("s"), cuisine = listOf("Other"))
         repository.insert(recipe)
         vm.delete(repository.current().first())
         assertTrue(vm.recipes.first { it.isEmpty() }.isEmpty())

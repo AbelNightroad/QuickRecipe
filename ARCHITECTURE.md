@@ -19,7 +19,7 @@ Settings, dark/light toggle on main, and JSON backup export/import. TDD.
 app/src/main/java/com/github/abelnightroad/
   MainActivity.kt                 # sets Compose content to QuickCookingApp
   QuickCookingApplication.kt      # provides repository/prefs/importer singletons
-  domain/                        # Recipe (value type + validation); cuisine is free text
+  domain/                        # Recipe (value type + validation); cuisine is a list of free-text tags (comma-separated in the editor, Title-Cased + de-duplicated)
   data/
     db/                        # RecipeEntity, RecipeDao, RecipeMappers, SortKey, AppDatabase
     import/                    # RecipeImporter (iface), JsonLdRecipeImporter, ImportException
@@ -38,7 +38,7 @@ app/src/main/java/com/github/abelnightroad/
 
 ## Key types
 
-- `Recipe` (`domain`) — `id, title, ingredients, steps, cuisine, sourceUrl, imageUrl, createdAt, updatedAt`; `validate()` rejects blank title/ingredients/steps. `imageUrl` is a remote URL; it is stored as-is and loaded/cached by Coil at display time (never downloaded to a local-only copy).
+- `Recipe` (`domain`) — `id, title, ingredients, steps, cuisine: List<String>, sourceUrl, imageUrl, createdAt, updatedAt`; `validate()` rejects blank title/ingredients/steps. `imageUrl` is a remote URL; it is stored as-is and loaded/cached by Coil at display time (never downloaded to a local-only copy).
 - `Cuisine` — free-text `String` field on `Recipe` (no enum). Display/sort values are normalized to Title Case via `String.toTitleCase()` (e.g. `"chinese"` → `"Chinese"`); importers and the edit form apply it on entry.
 - `Theme` (`theme/Theme.kt`) — sealed interface with `light`/`dark` `ColorScheme`; `availableThemes` + `themeByName`. Add a theme = new file implementing `Theme`.
 - `RecipeRepository` — `recipes(sortKey)`, `getById`, `insert`, `update`, `delete`, `exportBackup`, `importBackup` (all `Result`-based).
@@ -78,7 +78,7 @@ app/src/main/java/com/github/abelnightroad/
 
 ## UI conventions
 
-- **Cuisine chips**: each cuisine string maps deterministically to an accent color via `ui/CuisineColors.kt` (`cuisineColor`), used on list cards and recipe details.
+- **Cuisine chips**: `cuisine` is `List<String>` (tag-style, e.g. ["Chinese", "Breakfast"]). Each tag maps deterministically to an accent color via `ui/CuisineColors.kt` (`cuisineColor`), rendered as one chip per tag on list cards and recipe details.
 - **App icon**: adaptive `ic_launcher` foreground/background; foreground art is `cookbook_app.png` rasterized per density under `res/mipmap-*`.
 - **Icons**: Octicons (`compose.icons.Octicons`, e.g. `Octicons.Gear16`, `Octicons.Plus16`, `Octicons.Share16`, `Octicons.Trash16`, `Octicons.Pencil16`, `Octicons.Image16`) is used app-wide. Material icons are reserved for standard system affordances (back, check/save).
 - **Main grid**: `FloatingActionButton` (+) adds a recipe; grid has bottom padding so the FAB never overlaps cards. Recipe cards show an optional image cover (160.dp, same size as details); long-press opens a context `DropdownMenu` anchored at the touch point with **Share** (plain-text `Intent`) and **Delete** (confirm dialog).

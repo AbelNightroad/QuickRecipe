@@ -208,16 +208,18 @@ private fun RecipeCard(
                 }
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(recipe.title, style = MaterialTheme.typography.titleMedium)
-                    if (recipe.cuisine.isNotBlank()) {
-                        SuggestionChip(
-                            onClick = { },
-                            label = { Text(recipe.cuisine) },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = cuisineColor(recipe.cuisine),
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                            ),
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
+                    if (recipe.cuisine.isNotEmpty()) {
+                        recipe.cuisine.forEach { tag ->
+                            SuggestionChip(
+                                onClick = { },
+                                label = { Text(tag) },
+                                colors = SuggestionChipDefaults.suggestionChipColors(
+                                    containerColor = cuisineColor(tag),
+                                    labelColor = MaterialTheme.colorScheme.onSurface,
+                                ),
+                                modifier = Modifier.padding(top = 4.dp, end = 4.dp),
+                            )
+                        }
                     }
                 }
             }

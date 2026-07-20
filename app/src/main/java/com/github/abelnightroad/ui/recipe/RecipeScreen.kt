@@ -112,14 +112,16 @@ fun RecipeScreen(
 
             if (state.readOnly) {
                 if (state.cuisine.isNotBlank()) {
-                    SuggestionChip(
-                        onClick = { },
-                        label = { Text(state.cuisine) },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = cuisineColor(state.cuisine),
-                            labelColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    )
+                    state.cuisine.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { tag ->
+                        SuggestionChip(
+                            onClick = { },
+                            label = { Text(tag) },
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = cuisineColor(tag),
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        )
+                    }
                 }
                 if (state.sourceUrl.isNotBlank()) {
                     Text(stringResource(R.string.source_label, state.sourceUrl), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)

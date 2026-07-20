@@ -46,7 +46,7 @@ class RecipeEditViewModelTest {
         val stored = repository.current().first()
         assertEquals("Mapo Tofu", stored.title)
         assertEquals(listOf("Tofu", "Chili"), stored.ingredients)
-        assertEquals("Chinese", stored.cuisine)
+        assertEquals(listOf("Chinese"), stored.cuisine)
     }
 
     @Test
@@ -65,7 +65,7 @@ class RecipeEditViewModelTest {
             title = "Pad Thai",
             ingredients = listOf("Noodles"),
             steps = listOf("Boil"),
-            cuisine = "Thai",
+            cuisine = listOf("Thai"),
         )
         vm.open(existing)
 

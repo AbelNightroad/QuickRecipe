@@ -8,12 +8,17 @@ fun String.toTitleCase(): String =
             part.lowercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
         }
 
+/** Parses a comma-separated cuisine field into a normalized, de-duplicated list. */
+fun String.toCuisineList(): List<String> =
+    split(",").map { it.trim() }.filter { it.isNotBlank() }
+        .map { it.toTitleCase() }.distinct()
+
 data class Recipe(
     val id: Long = 0,
     val title: String,
     val ingredients: List<String>,
     val steps: List<String>,
-    val cuisine: String = "",
+    val cuisine: List<String> = emptyList(),
     val notes: String = "",
     val sourceUrl: String? = null,
     val imageUrl: String? = null,
@@ -30,7 +35,7 @@ data class Recipe(
 
     fun toShareText(): String = buildString {
         appendLine(title)
-        if (cuisine.isNotBlank()) appendLine("Cuisine: $cuisine")
+        if (cuisine.isNotEmpty()) appendLine("Cuisine: ${cuisine.joinToString(", ")}")
         if (!sourceUrl.isNullOrBlank()) appendLine("Source: $sourceUrl")
         appendLine()
         appendLine("Ingredients")

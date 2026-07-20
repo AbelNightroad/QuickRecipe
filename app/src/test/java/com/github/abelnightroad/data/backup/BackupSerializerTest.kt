@@ -13,7 +13,7 @@ class BackupSerializerTest {
                 title = "Mapo Tofu",
                 ingredients = listOf("Tofu", "Chili"),
                 steps = listOf("Cook"),
-                cuisine = "Chinese",
+                cuisine = listOf("Chinese"),
                 notes = "Use aged doubanjiang.",
                 sourceUrl = "https://example.com/mapo",
             ),
@@ -24,7 +24,7 @@ class BackupSerializerTest {
 
         assertEquals(1, restored.size)
         assertEquals("Mapo Tofu", restored.first().title)
-        assertEquals("Chinese", restored.first().cuisine)
+        assertEquals(listOf("Chinese"), restored.first().cuisine)
         assertEquals("Use aged doubanjiang.", restored.first().notes)
         assertEquals(listOf("Tofu", "Chili"), restored.first().ingredients)
         assertEquals(listOf("Cook"), restored.first().steps)
@@ -35,6 +35,6 @@ class BackupSerializerTest {
     fun `free text cuisine is preserved on round trip`() {
         val json = """{"version":1,"recipes":[{"title":"X","ingredients":["a"],"steps":["s"],"cuisine":"French","notes":"","sourceUrl":null}]}"""
         val restored = BackupSerializer.deserialize(json)
-        assertEquals("French", restored.first().cuisine)
+        assertEquals(listOf("French"), restored.first().cuisine)
     }
 }

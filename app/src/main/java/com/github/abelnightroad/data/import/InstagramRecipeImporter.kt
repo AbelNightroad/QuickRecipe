@@ -1,6 +1,7 @@
 package com.github.abelnightroad.data.import
 
 import com.github.abelnightroad.domain.Recipe
+import com.github.abelnightroad.domain.toCuisineList
 import com.github.abelnightroad.domain.toTitleCase
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -35,7 +36,7 @@ class InstagramRecipeImporter : RecipeImporter {
 
         val recipeTitle = if (title.isNotBlank()) title
             else if (username != null) "$username's reel" else "Instagram reel"
-        val cuisine = extractCuisine(doc).toTitleCase()
+        val cuisine = extractCuisine(doc).toCuisineList()
         Recipe(
             title = recipeTitle,
             ingredients = ingredients,
@@ -142,10 +143,10 @@ class InstagramRecipeImporter : RecipeImporter {
 
     private fun extractCuisine(doc: Document): String {
         val text = doc.selectFirst("meta[property=og:description]")?.attr("content").orEmpty()
-        val match = CUISINE_KEYWORDS.firstOrNull { kw ->
+        val matches = CUISINE_KEYWORDS.filter { kw ->
             text.contains(Regex("(?i)\\b$kw\\b"))
         }
-        return match?.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() } ?: ""
+        return matches.joinToString(", ")
     }
 
     private fun isIngredientLine(line: String): Boolean {

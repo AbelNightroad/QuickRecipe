@@ -21,7 +21,10 @@ class FakeRecipeRepository(
             when (sortKey) {
                 SortKey.NAME -> list.sortedBy { it.title.lowercase() }
                 SortKey.CUISINE -> list.sortedWith(
-                    compareBy({ it.cuisine.lowercase() }, { it.title.lowercase() }),
+                    compareBy(
+                        { it.cuisine.firstOrNull().orEmpty().lowercase() },
+                        { it.title.lowercase() },
+                    ),
                 )
             }
         }

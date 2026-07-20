@@ -29,10 +29,23 @@ class JsonLdRecipeImporterTest {
         val recipe = importer.parse(html, "https://example.com/mapo")
 
         assertEquals("Mapo Tofu", recipe.title)
-        assertEquals("Chinese", recipe.cuisine)
+        assertEquals(listOf("Chinese"), recipe.cuisine)
         assertEquals(listOf("Tofu", "Chili"), recipe.ingredients)
         assertEquals(listOf("Heat oil", "Add tofu"), recipe.steps)
         assertEquals("https://example.com/mapo", recipe.sourceUrl)
+    }
+
+    @Test
+    fun `collects multiple cuisines into a list`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Asian Fusion Bowl","recipeCuisine":["Chinese","Japanese"],"recipeIngredient":["Rice"],"recipeInstructions":["Mix"]}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/bowl")
+
+        assertEquals(listOf("Chinese", "Japanese"), recipe.cuisine)
     }
 
     @Test
@@ -58,7 +71,7 @@ class JsonLdRecipeImporterTest {
 
         val recipe = importer.parse(html, "https://example.com/sushi")
         assertEquals("Sushi", recipe.title)
-        assertEquals("Japanese", recipe.cuisine)
+        assertEquals(listOf("Japanese"), recipe.cuisine)
     }
 
     @Test
@@ -111,7 +124,7 @@ class JsonLdRecipeImporterTest {
         val recipe = importer.parse(html, "https://aaronandclaire.com/easy-lo-mein-recipe/")
 
         assertEquals("Chinese Lo Mein", recipe.title)
-        assertEquals("Chinese", recipe.cuisine)
+        assertEquals(listOf("Chinese"), recipe.cuisine)
         assertEquals(
             listOf(
                 "Cut the beef into bite-sized pieces.",
@@ -165,7 +178,7 @@ class JsonLdRecipeImporterTest {
         val recipe = importer.parse(html, "https://www.allrecipes.com/japanese-potato-salad-recipe-11949566")
 
         assertEquals("Japanese Potato Salad", recipe.title)
-        assertEquals("Japanese", recipe.cuisine)
+        assertEquals(listOf("Japanese"), recipe.cuisine)
         assertEquals(
             listOf("Boil potatoes until tender.", "Mix with dressing and chill."),
             recipe.steps,

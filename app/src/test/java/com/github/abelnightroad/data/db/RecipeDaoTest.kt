@@ -38,7 +38,7 @@ class RecipeDaoTest {
         db.close()
     }
 
-    private fun recipe(title: String, cuisine: String) = Recipe(
+    private fun recipe(title: String, cuisine: List<String>) = Recipe(
         title = title,
         ingredients = listOf("a", "b"),
         steps = listOf("step"),
@@ -47,8 +47,8 @@ class RecipeDaoTest {
 
     @Test
     fun `insert then observe sorted by name is alphabetical`() = runTest {
-        dao.insert(recipe("Banana", "Japanese").toEntity())
-        dao.insert(recipe("Apple", "Chinese").toEntity())
+        dao.insert(recipe("Banana", listOf("Japanese")).toEntity())
+        dao.insert(recipe("Apple", listOf("Chinese")).toEntity())
 
         val result = dao.observeAllSorted(SortKey.NAME).first().map { it.toDomain() }
 
@@ -57,29 +57,29 @@ class RecipeDaoTest {
 
     @Test
     fun `observe sorted by cuisine groups in Chinese Thai Japanese Other order`() = runTest {
-        dao.insert(recipe("Sushi", "Japanese").toEntity())
-        dao.insert(recipe("Pad Thai", "Thai").toEntity())
-        dao.insert(recipe("Kung Pao", "Chinese").toEntity())
-        dao.insert(recipe("Ratatouille", "Other").toEntity())
+        dao.insert(recipe("Sushi", listOf("Japanese")).toEntity())
+        dao.insert(recipe("Pad Thai", listOf("Thai")).toEntity())
+        dao.insert(recipe("Kung Pao", listOf("Chinese")).toEntity())
+        dao.insert(recipe("Ratatouille", listOf("Other")).toEntity())
 
         val result = dao.observeAllSorted(SortKey.CUISINE).first().map { it.toDomain() }
 
         assertEquals(
             listOf("Chinese", "Thai", "Japanese", "Other"),
-            result.map { it.cuisine },
+            result.map { it.cuisine.firstOrNull().orEmpty() },
         )
     }
 
     @Test
     fun `getById returns the matching entity`() = runTest {
-        val id = dao.insert(recipe("Pho", "Other").toEntity())
+        val id = dao.insert(recipe("Pho", listOf("Other")).toEntity())
         val loaded = dao.getByIdOneShot(id)
         assertEquals("Pho", loaded?.title)
     }
 
     @Test
     fun `delete removes the entity`() = runTest {
-        val entity = recipe("Tempura", "Japanese").toEntity()
+        val entity = recipe("Tempura", listOf("Japanese")).toEntity()
         val id = dao.insert(entity)
         dao.delete(entity.copy(id = id))
         assertNull(dao.getByIdOneShot(id))
@@ -92,7 +92,7 @@ class RecipeDaoTest {
                 title = "Ramen",
                 ingredients = listOf("noodles", "egg"),
                 steps = listOf("boil", "serve"),
-                cuisine = "Japanese",
+                cuisine = listOf("Japanese"),
             ).toEntity(),
         )
         val loaded = dao.getByIdOneShot(id)!!.toDomain()

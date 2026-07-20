@@ -7,6 +7,7 @@ import com.github.abelnightroad.data.import.ImportException
 import com.github.abelnightroad.data.import.RecipeImporter
 import com.github.abelnightroad.data.repository.RecipeRepository
 import com.github.abelnightroad.domain.Recipe
+import com.github.abelnightroad.domain.toCuisineList
 import com.github.abelnightroad.domain.toTitleCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,7 +73,7 @@ class RecipeEditViewModel(
             title = recipe.title,
             ingredientsText = recipe.ingredients.joinToString("\n"),
             stepsText = recipe.steps.joinToString("\n"),
-            cuisine = recipe.cuisine,
+            cuisine = recipe.cuisine.joinToString(", "),
             notesText = recipe.notes,
             sourceUrl = recipe.sourceUrl ?: "",
             imageUrl = recipe.imageUrl,
@@ -111,7 +112,7 @@ class RecipeEditViewModel(
                         title = recipe.title,
                         ingredientsText = recipe.ingredients.joinToString("\n"),
                         stepsText = recipe.steps.joinToString("\n"),
-                        cuisine = recipe.cuisine,
+                        cuisine = recipe.cuisine.joinToString(", "),
                         notesText = recipe.notes,
                         imageUrl = recipe.imageUrl,
                     )
@@ -131,7 +132,7 @@ class RecipeEditViewModel(
             title = s.title,
             ingredients = s.ingredientsText.lines().map { it.trim() }.filter { it.isNotBlank() },
             steps = s.stepsText.lines().map { it.trim() }.filter { it.isNotBlank() },
-            cuisine = s.cuisine.toTitleCase(),
+            cuisine = s.cuisine.toCuisineList(),
             notes = s.notesText.trim(),
             sourceUrl = s.sourceUrl.takeIf { it.isNotBlank() },
             imageUrl = s.imageUrl?.takeIf { it.isNotBlank() },
@@ -145,7 +146,7 @@ class RecipeEditViewModel(
             it.copy(
                 isSaving = false,
                 error = if (result.isFailure) it.error ?: "Invalid recipe." else null,
-                cuisine = recipe.cuisine,
+                cuisine = recipe.cuisine.joinToString(", "),
             )
         }
         return result
