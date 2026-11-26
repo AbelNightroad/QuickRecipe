@@ -1,0 +1,109 @@
+# PLAN — Bottom Nav, Offline Covers, Discover
+
+Research-based implementation plan. Check boxes as tasks complete: `[ ]` pending, `[x]` done.
+Order matters: A → B → C (Discover reuses the cover store from B).
+
+## Research findings (2026-05-13)
+
+- Navigation = `Screen` sealed interface + `ScreenSaver` in `ui/QuickCookingApp.kt`; each screen
+  owns its own `Scaffold`. Bottom bar must be passed into each top-level screen's Scaffold.
+- Settings entry = Gear `IconButton` in `MainScreen.kt` top bar (lines 92–94) → moves to bottom bar.
+- Covers: `Recipe.imageUrl` is remote-only; `AsyncImage` in `MainScreen` / `RecipeScreen`.
+  Coil 3 disk cache is eviction-prone → **not** sufficient for the "no network after save" guarantee.
+- `AppDatabase.kt`: `version = 2`, `exportSchema = false`, **no migration code anywhere** and no
+  `app/schemas/*.json` → AutoMigration is impossible; schema bump needs a manual `Migration`.
+  (ARCHITECTURE.md's "AutoMigration(1 -> 2)" claim is stale — fix in task A5/docs.)
+- Discover "save" can reuse `RecipeImporter.parse(html, url)` (`RoutingRecipeImporter` → JSON-LD).
+- `Recipe.validate()` requires ≥1 ingredient → saving a discovery must fetch the full page,
+  not just store title+image.
+- ViewModel wiring = `QuickCookingViewModelFactory` `when` — add `DiscoverViewModel` there.
+- All user-facing strings live in `res/values/strings.xml`.
+
+## Decisions (flag in review if wrong)
+
+- Bottom bar shows on Home / Discover / Settings only; Recipe details/edit stays full-screen.
+- Settings top-bar **back arrow is removed** (tabs replace it); `BackHandler` still returns to Home.
+- Bottom bar is **icons only** (contentDescription for a11y, no labels).
+- Discover with no configured sources shows an empty-state message (sources plugged in later).
+- Backup JSON does **not** include `localCoverPath` (device-specific); import re-downloads covers.
+- Cover download failures are non-fatal: save proceeds with remote URL fallback.
+
+---
+
+## A. Bottom NavBar (3 icons: Home, Discover, Settings)
+
+- [ ] A1. New `ui/BottomNavBar.kt`: `QuickCookingBottomBar(current: Screen, onSelect: (Screen) -> Unit)`
+      using Material3 `NavigationBar` + 3 `NavigationBarItem`s, icons only.
+      Octicons: `Home16`, `Compass16` (fallback `Book16` if absent in lib), `Gear16`.
+      Content descriptions from `strings.xml` (`nav_home`, `nav_discover`, `settings`).
+- [ ] A2. `QuickCookingApp.kt`: add `Screen.Discover` to sealed interface + `ScreenSaver`
+      (`"discover"`), wire `BackHandler` (unchanged: any tab → Home).
+- [ ] A3. Pass `bottomBar` into `MainScreen` / `SettingsScreen` / `DiscoverScreen` Scaffolds;
+      remove Gear `IconButton` from `MainScreen` top bar; remove Settings back arrow.
+      Verify grid bottom padding (88.dp) still clears FAB **and** bottom bar.
+- [ ] A4. Placeholder `DiscoverScreen` (empty state only) so the tab is navigable end-to-end.
+      Register `DiscoverViewModel` in `QuickCookingViewModelFactory` (stub state initially).
+- [ ] A5. Update `ARCHITECTURE.md`: bottom-bar nav model, `Screen.Discover`,
+      correct the stale AutoMigration claim (no migration code exists; exportSchema=false).
+- [ ] A6. Tests: `QuickCookingApp` nav state round-trip via `ScreenSaver` (unit), strings present.
+- [ ] A7. Commit(s): one per discrete change (nav shell, Main/Settings adjustments, docs).
+
+## B. Offline cover images (no network after save)
+
+- [ ] B1. New `data/image/CoverImageStore.kt`:
+      `interface CoverImageStore { suspend fun save(url: String): String?; fun delete(path: String?) }`
+      Impl `FileCoverImageStore(filesDir/covers/, downloader)` — SHA-1(url) filename, 10s timeout
+      `HttpURLConnection`, `Dispatchers.IO`, best-effort `null` on failure. Downloader injectable for tests.
+- [ ] B2. Room: add `localCoverPath: String? = null` to `RecipeEntity`, `Recipe` (domain),
+      `RecipeMappers`. Bump `AppDatabase` to `version = 3` with **manual**
+      `Migration(2, 3)` = `ALTER TABLE recipes ADD COLUMN localCoverPath TEXT` (no fallback).
+- [ ] B3. `BackupSerializer`: exclude `localCoverPath` (keep JSON schema unchanged); on import,
+      trigger best-effort cover download for rows with `imageUrl` and no local path.
+- [ ] B4. `RecipeEditViewModel.save()`: when `imageUrl` present and unchanged-path missing,
+      download cover **before** insert/update (inside existing `isSaving`), store path on recipe;
+      on URL change/removal delete the stale file. Failure → proceed with remote fallback.
+- [ ] B5. Display helper `coverModel(recipe)` (`File(localCoverPath) ?: imageUrl`) used in
+      `MainScreen` card, `RecipeScreen` cover, so no network call once local.
+- [ ] B6. Cleanup: `MainViewModel.delete` also deletes the cover file (repo stays file-agnostic).
+- [ ] B7. Tests: `FileCoverImageStoreTest` (temp dir + fake downloader, failure paths);
+      `Migration2To3Test` (create v2 table via raw SQLite, run migration, assert column);
+      update `RecipeEditViewModelTest` / `MainViewModelTest` / mapper tests for the new field.
+      Note: Robolectric tests need JDK ≤ 21 (known toolchain issue).
+- [ ] B8. Commit(s): store+schema, save-path wiring, display+cleanup, tests, docs.
+
+## C. Discover screen (cards: cover + name + save)
+
+- [ ] C1. `data/discover/DiscoverSource.kt`:
+      `interface DiscoverSource { val name: String; suspend fun fetch(): List<DiscoveredRecipe> }`
+      `data class DiscoveredRecipe(title, imageUrl, sourceUrl)`.
+      `CompositeDiscoverSource(sources)` merges results. Registered in
+      `QuickCookingApplication` as `discoverSources` — **empty list until sites are chosen**;
+      adding a site = implement interface + add to this list (document in ARCHITECTURE.md).
+- [ ] C2. `DiscoverViewModel`: state `(loading, items, error, savedSourceUrls)`; `refresh()`;
+      `save(discovered)` = fetch `sourceUrl` HTML (reuse `fetchHtml` pattern) → `importer.parse`
+      → `repository.insert` → `CoverImageStore.save` → mark saved. Duplicate guard:
+      `RecipeDao.existsBySourceUrl(url)` query + repository method.
+- [ ] C3. `DiscoverScreen`: 2-column `LazyVerticalGrid` (matches Home), card = cover image
+      (remote — transient until saved) + title + save icon button (`Octicons.Bookmark16`/`Plus16`);
+      states: loading spinner, empty ("No sources configured yet"), error + retry.
+      Save feedback: button disables on success, `Snackbar` on failure (ImportException message).
+      No bottom bar changes (from A3); no FAB on this tab.
+- [ ] C4. Strings: `discover_title`, `discover_empty`, `discover_save`, `discover_saved`,
+      `discover_load_failed` in `strings.xml`.
+- [ ] C5. Tests: `DiscoverViewModelTest` (fake source/repo/importer: success, import failure,
+      duplicate save, empty sources); `CompositeDiscoverSourceTest`.
+- [ ] C6. Update `ARCHITECTURE.md` (directory layout, control/data flow, entry points).
+- [ ] C7. Commit(s) per change.
+
+---
+
+## Definition of done
+
+- [ ] All checkboxes above checked; `./gradlew test` green on JDK ≤ 21 (non-Robolectric subset on JDK 26).
+- [ ] Manual smoke: tab switch incl. process-death restore; airplane mode shows saved covers
+      from Home; Discover empty state; save flow with a real site once sources are configured.
+- [ ] ARCHITECTURE.md matches reality; PLAN.md reflects final state; no `Co-Authored-By` trailers.
+
+## Open items (blocked on user input)
+
+- [ ] **Culinary sites for Discover** — user to choose; until then `discoverSources` stays empty.
