@@ -39,21 +39,23 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
 
 ## A. Bottom NavBar (3 icons: Home, Discover, Settings)
 
-- [ ] A1. New `ui/BottomNavBar.kt`: `QuickCookingBottomBar(current: Screen, onSelect: (Screen) -> Unit)`
+- [x] A1. New `ui/BottomNavBar.kt`: `QuickCookingBottomBar(current: Screen, onSelect: (Screen) -> Unit)`
       using Material3 `NavigationBar` + 3 `NavigationBarItem`s, icons only.
-      Octicons: `Home16`, `Compass16` (fallback `Book16` if absent in lib), `Gear16`.
+      Octicons: `Home16`, `Globe16` (no `Compass16` in lib 1.0.0), `Gear16`.
       Content descriptions from `strings.xml` (`nav_home`, `nav_discover`, `settings`).
-- [ ] A2. `QuickCookingApp.kt`: add `Screen.Discover` to sealed interface + `ScreenSaver`
-      (`"discover"`), wire `BackHandler` (unchanged: any tab → Home).
-- [ ] A3. Pass `bottomBar` into `MainScreen` / `SettingsScreen` / `DiscoverScreen` Scaffolds;
-      remove Gear `IconButton` from `MainScreen` top bar; remove Settings back arrow.
-      Verify grid bottom padding (88.dp) still clears FAB **and** bottom bar.
-- [ ] A4. Placeholder `DiscoverScreen` (empty state only) so the tab is navigable end-to-end.
-      Register `DiscoverViewModel` in `QuickCookingViewModelFactory` (stub state initially).
-- [ ] A5. Update `ARCHITECTURE.md`: bottom-bar nav model, `Screen.Discover`,
+- [x] A2. `Screen.kt` (moved out of `QuickCookingApp.kt`): `Screen.Discover` added to sealed
+      interface + `ScreenSaver` (`"discover"`); `BackHandler` unchanged (any tab → Home).
+- [x] A3. `bottomBar` slot passed into `MainScreen` / `SettingsScreen` / `DiscoverScreen` Scaffolds;
+      Gear `IconButton` removed from `MainScreen` top bar; Settings back arrow removed.
+      Grid padding unchanged — Scaffold already insets content above the bottom bar.
+- [x] A4. Placeholder `DiscoverScreen` (empty state: "No sources configured yet.") so the tab
+      is navigable end-to-end. DiscoverViewModel + factory registration **deferred to C2**
+      (no empty stub class — YAGNI).
+- [x] A5. Update `ARCHITECTURE.md`: bottom-bar nav model, `Screen.Discover`,
       correct the stale AutoMigration claim (no migration code exists; exportSchema=false).
-- [ ] A6. Tests: `QuickCookingApp` nav state round-trip via `ScreenSaver` (unit), strings present.
-- [ ] A7. Commit(s): one per discrete change (nav shell, Main/Settings adjustments, docs).
+- [x] A6. Tests: `ScreenSaverTest` round-trip for all screens + unknown-value fallback.
+      Strings verified via compile (`R.string.nav_*` references).
+- [x] A7. Commit(s): nav shell, ARCHITECTURE docs, test — one per discrete change.
 
 ## D. Uniform card UI (Home + Discover) — run before B5 and C3
 
@@ -100,7 +102,8 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
       `CompositeDiscoverSource(sources)` merges results. Registered in
       `QuickCookingApplication` as `discoverSources` — **empty list until sites are chosen**;
       adding a site = implement interface + add to this list (document in ARCHITECTURE.md).
-- [ ] C2. `DiscoverViewModel`: state `(loading, items, error, savedSourceUrls)`; `refresh()`;
+- [ ] C2. `DiscoverViewModel` (registered in `QuickCookingViewModelFactory` — replaces the
+      deferred A4 stub): state `(loading, items, error, savedSourceUrls)`; `refresh()`;
       `save(discovered)` = fetch `sourceUrl` HTML (reuse `fetchHtml` pattern) → `importer.parse`
       → `repository.insert` → `CoverImageStore.save` → mark saved. Duplicate guard:
       `RecipeDao.existsBySourceUrl(url)` query + repository method.
