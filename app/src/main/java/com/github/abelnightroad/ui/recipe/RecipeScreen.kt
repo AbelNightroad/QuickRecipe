@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.github.abelnightroad.ui.cuisineColor
+import com.github.abelnightroad.ui.coverModel
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
@@ -86,17 +87,18 @@ fun RecipeScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.imageUrl != null) {
+            val model = coverModel(state.localCoverPath, state.imageUrl)
+            if (model != null) {
                 if (state.readOnly) {
                     AsyncImage(
-                        model = state.imageUrl,
+                        model = model,
                         contentDescription = state.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(COVER_SIZE),
                     )
                 } else {
                     AsyncImage(
-                        model = state.imageUrl,
+                        model = model,
                         contentDescription = state.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(COVER_SIZE)

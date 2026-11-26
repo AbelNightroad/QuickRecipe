@@ -50,6 +50,7 @@ internal fun RecipeCoverCard(
             },
     ) {
         Column {
+            val model = coverModel(recipe.localCoverPath, recipe.imageUrl)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -57,9 +58,9 @@ internal fun RecipeCoverCard(
                     .height(COVER_SIZE)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                if (recipe.imageUrl != null) {
+                if (model != null) {
                     AsyncImage(
-                        model = recipe.imageUrl,
+                        model = model,
                         contentDescription = recipe.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
