@@ -59,17 +59,18 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
 
 ## D. Uniform card UI (Home + Discover) — run before B5 and C3
 
-- [ ] D1. Extract `ui/RecipeCoverCard.kt` from `MainScreen.RecipeCard`:
-      cover `fillMaxWidth().height(160.dp)` + `ContentScale.Crop`; title
+- [x] D1. Extract `ui/RecipeCoverCard.kt` from `MainScreen.RecipeCard`:
+      cover `fillMaxWidth().height(160.dp)` + `ContentScale.Crop` on a `surfaceVariant`
+      placeholder box when no image (keeps grid uniform); title
       `maxLines = 2, overflow = TextOverflow.Ellipsis`; cuisine tags as one `Row`
       with `horizontalScroll(rememberScrollState())` (1 line, chip colors from
       `cuisineColor` unchanged). Params: `recipe`, `onClick`, `onLongClick`
       (menu stays in `MainScreen` — card only exposes gestures/callbacks).
-- [ ] D2. Migrate `MainScreen` grid to `RecipeCoverCard` (long-press menu, share,
+- [x] D2. Migrate `MainScreen` grid to `RecipeCoverCard` (long-press menu, share,
       delete behavior preserved; visual parity except the new title/tags rules).
-- [ ] D3. Verify uniformity: Home and Discover covers same size; long titles ellipsize
-      at 2 lines; tag rows scroll on 1 line. Update affected tests; run test suite.
-- [ ] D4. Docs: ARCHITECTURE.md UI conventions (shared card) + commit(s).
+- [x] D3. Automated part done: `make test-fast` green. Visual uniformity check
+      folded into the Definition-of-done manual smoke (needs a device).
+- [x] D4. Docs: ARCHITECTURE.md UI conventions (shared card) + commit(s).
 
 ## B. Offline cover images (no network after save)
 
