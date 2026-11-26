@@ -1,7 +1,7 @@
 # PLAN — Bottom Nav, Offline Covers, Discover
 
 Research-based implementation plan. Check boxes as tasks complete: `[ ]` pending, `[x]` done.
-Order matters: A → B → D → C (Discover reuses the cover store from B and the shared card from D).
+Order matters: A → D → B → C (Discover reuses the cover store from B and the shared card from D).
 
 ## Research findings (2026-05-13)
 
@@ -55,6 +55,20 @@ Order matters: A → B → D → C (Discover reuses the cover store from B and t
 - [ ] A6. Tests: `QuickCookingApp` nav state round-trip via `ScreenSaver` (unit), strings present.
 - [ ] A7. Commit(s): one per discrete change (nav shell, Main/Settings adjustments, docs).
 
+## D. Uniform card UI (Home + Discover) — run before B5 and C3
+
+- [ ] D1. Extract `ui/RecipeCoverCard.kt` from `MainScreen.RecipeCard`:
+      cover `fillMaxWidth().height(160.dp)` + `ContentScale.Crop`; title
+      `maxLines = 2, overflow = TextOverflow.Ellipsis`; cuisine tags as one `Row`
+      with `horizontalScroll(rememberScrollState())` (1 line, chip colors from
+      `cuisineColor` unchanged). Params: `recipe`, `onClick`, `onLongClick`
+      (menu stays in `MainScreen` — card only exposes gestures/callbacks).
+- [ ] D2. Migrate `MainScreen` grid to `RecipeCoverCard` (long-press menu, share,
+      delete behavior preserved; visual parity except the new title/tags rules).
+- [ ] D3. Verify uniformity: Home and Discover covers same size; long titles ellipsize
+      at 2 lines; tag rows scroll on 1 line. Update affected tests; run test suite.
+- [ ] D4. Docs: ARCHITECTURE.md UI conventions (shared card) + commit(s).
+
 ## B. Offline cover images (no network after save)
 
 - [ ] B1. New `data/image/CoverImageStore.kt`:
@@ -70,27 +84,13 @@ Order matters: A → B → D → C (Discover reuses the cover store from B and t
       download cover **before** insert/update (inside existing `isSaving`), store path on recipe;
       on URL change/removal delete the stale file. Failure → proceed with remote fallback.
 - [ ] B5. Display helper `coverModel(recipe)` (`File(localCoverPath) ?: imageUrl`) used in
-      `MainScreen` card, `RecipeScreen` cover, so no network call once local.
+      `RecipeCoverCard` (D) and `RecipeScreen` cover, so no network call once local.
 - [ ] B6. Cleanup: `MainViewModel.delete` also deletes the cover file (repo stays file-agnostic).
 - [ ] B7. Tests: `FileCoverImageStoreTest` (temp dir + fake downloader, failure paths);
       `Migration2To3Test` (create v2 table via raw SQLite, run migration, assert column);
       update `RecipeEditViewModelTest` / `MainViewModelTest` / mapper tests for the new field.
       Note: Robolectric tests need JDK ≤ 21 (known toolchain issue).
 - [ ] B8. Commit(s): store+schema, save-path wiring, display+cleanup, tests, docs.
-
-## D. Uniform card UI (Home + Discover) — before C3
-
-- [ ] D1. Extract `ui/RecipeCoverCard.kt` from `MainScreen.RecipeCard`:
-      cover `fillMaxWidth().height(160.dp)` + `ContentScale.Crop`; title
-      `maxLines = 2, overflow = TextOverflow.Ellipsis`; cuisine tags as one `Row`
-      with `horizontalScroll(rememberScrollState())` (1 line, chip colors from
-      `cuisineColor` unchanged). Params: `recipe`, `onClick`, `onLongClick`
-      (menu stays in `MainScreen` — card only exposes gestures/callbacks).
-- [ ] D2. Migrate `MainScreen` grid to `RecipeCoverCard` (long-press menu, share,
-      delete behavior preserved; visual parity except the new title/tags rules).
-- [ ] D3. Verify uniformity: Home and Discover covers same size; long titles ellipsize
-      at 2 lines; tag rows scroll on 1 line. Update affected tests; run test suite.
-- [ ] D4. Docs: ARCHITECTURE.md UI conventions (shared card) + commit(s).
 
 ## C. Discover screen (cards: cover + name + save)
 
