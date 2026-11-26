@@ -3,6 +3,7 @@ package com.github.abelnightroad.ui.main
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.abelnightroad.data.db.SortKey
+import com.github.abelnightroad.data.image.CoverImageStore
 import com.github.abelnightroad.data.repository.RecipeRepository
 import com.github.abelnightroad.data.settings.UserPreferences
 import com.github.abelnightroad.data.settings.UserPreferencesRepository
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 class MainViewModel(
     private val repository: RecipeRepository,
     private val prefs: UserPreferencesRepository,
+    private val coverStore: CoverImageStore,
 ) : ViewModel() {
 
     private val _sortKey = MutableStateFlow(SortKey.NAME)
@@ -45,6 +47,8 @@ class MainViewModel(
     }
 
     fun delete(recipe: Recipe) {
-        viewModelScope.launch { repository.delete(recipe) }
+        viewModelScope.launch {
+            repository.delete(recipe).onSuccess { coverStore.delete(recipe.localCoverPath) }
+        }
     }
 }

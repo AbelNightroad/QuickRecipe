@@ -1,6 +1,7 @@
 package com.github.abelnightroad.ui.main
 
 import com.github.abelnightroad.data.db.SortKey
+import com.github.abelnightroad.data.image.FakeCoverImageStore
 import com.github.abelnightroad.data.repository.FakeRecipeRepository
 import com.github.abelnightroad.data.settings.FakeUserPreferencesRepository
 import com.github.abelnightroad.domain.Recipe
@@ -23,12 +24,13 @@ class MainViewModelTest {
 
     private val repository = FakeRecipeRepository()
     private val prefs = FakeUserPreferencesRepository()
+    private val coverStore = FakeCoverImageStore()
     private lateinit var vm: MainViewModel
 
     @Before
     fun setup() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = MainViewModel(repository, prefs)
+        vm = MainViewModel(repository, prefs, coverStore)
     }
 
     @After
@@ -67,5 +69,19 @@ class MainViewModelTest {
         repository.insert(recipe)
         vm.delete(repository.current().first())
         assertTrue(vm.recipes.first { it.isEmpty() }.isEmpty())
+    }
+
+    @Test
+    fun `delete also removes the local cover file`() = runTest {
+        repository.insert(
+            Recipe(
+                title = "Z",
+                ingredients = listOf("a"),
+                steps = listOf("s"),
+                localCoverPath = "/fake/covers/1.img",
+            ),
+        )
+        vm.delete(repository.current().first())
+        assertEquals(listOf("/fake/covers/1.img"), coverStore.deletedPaths)
     }
 }
