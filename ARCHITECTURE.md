@@ -23,6 +23,7 @@ app/src/main/java/com/github/abelnightroad/
   data/
     db/                        # RecipeEntity, RecipeDao, RecipeMappers, SortKey, AppDatabase
     import/                    # RecipeImporter (iface), JsonLdRecipeImporter, ImportException
+    image/                     # CoverImageStore (local cover files), FakeCoverImageStore
     repository/                # RecipeRepository (iface), RoomRecipeRepository, FakeRecipeRepository
     settings/                 # UserPreferences, UserPreferencesRepository, FakeUserPreferencesRepository
     backup/                   # BackupSerializer (JSON <-> List<Recipe>)
@@ -41,11 +42,12 @@ app/src/main/java/com/github/abelnightroad/
 
 ## Key types
 
-- `Recipe` (`domain`) — `id, title, ingredients, steps, cuisine: List<String>, sourceUrl, imageUrl, createdAt, updatedAt`; `validate()` rejects blank title/ingredients/steps. `imageUrl` is a remote URL; it is stored as-is and loaded/cached by Coil at display time (never downloaded to a local-only copy).
+- `Recipe` (`domain`) — `id, title, ingredients, steps, cuisine: List<String>, sourceUrl, imageUrl, localCoverPath, createdAt, updatedAt`; `validate()` rejects blank title/ingredients/steps. `imageUrl` is a remote URL; `localCoverPath` is the absolute path of the downloaded copy (null until fetched) so display prefers the local file over the network.
 - `Cuisine` — free-text `String` field on `Recipe` (no enum). Display/sort values are normalized to Title Case via `String.toTitleCase()` (e.g. `"chinese"` → `"Chinese"`); importers and the edit form apply it on entry.
 - `Theme` (`theme/Theme.kt`) — sealed interface with `light`/`dark` `ColorScheme`; `availableThemes` + `themeByName`. Add a theme = new file implementing `Theme`.
 - `RecipeRepository` — `recipes(sortKey)`, `getById`, `insert`, `update`, `delete`, `exportBackup`, `importBackup` (all `Result`-based).
 - `UserPreferencesRepository` — `userPreferences: Flow<UserPreferences>`; `setTheme`, `setDarkMode`.
+- `CoverImageStore` (`data/image`) — `save(url): String?` (download to `filesDir/covers/<sha1>.<ext>`, 10s/10MB limits, best-effort), `delete(path)`, `clear()`; `FileCoverImageStore` + `FakeCoverImageStore`.
 
 ## Control / data flow
 
@@ -53,6 +55,7 @@ app/src/main/java/com/github/abelnightroad/
 - **Add/details/edit**: `RecipeScreen` + `RecipeEditViewModel`. `open(recipe)` shows a recipe read-only (details) when `recipe != null`, or a blank form for new. A bar-edit button (`startEditing`) switches to editable. Manual fields or `importFromUrl()` (injected `fetchHtml` + `JsonLdRecipeImporter`) fill the form; `save()` inserts (new) or updates (edit) and stores the remote `imageUrl` verbatim. `save()` exposes an `isSaving` flag so the Save button disables and shows "Saving…". On process death the `Screen.Recipe` Saver persists the recipe id and `RecipeEditViewModel.open` reloads it.
 - **Web import**: `RecipeImporter.parse(html, url)` is routed by `RoutingRecipeImporter` — Instagram URLs go to `InstagramRecipeImporter` (caption split into ingredients/steps), everything else to `JsonLdRecipeImporter` (schema.org `Recipe` from `<script type=application/ld+json>`, incl. `@graph`). A recipe needs a name and at least one of ingredients/steps; missing both throws `ImportException`. Instagram parsing is wrapped so login-walled/JS-rendered pages surface a clear `ImportException` rather than a raw error. `fetchHtml` uses `HttpURLConnection` with a 15s connect/read timeout.
 - **Backup**: `BackupSerializer` <-> JSON (with a `version` field; importing a newer version throws a clear error). `RoomRecipeRepository.exportBackup()` reads all rows; `importBackup()` validates every recipe, then atomically replaces the collection inside a Room transaction (`withTransaction { deleteAll(); insertAll }`) so an interrupted import cannot wipe data. Export writes to `cacheDir` and prunes all but the 4 newest backups.
+- **Offline covers**: `RecipeEditViewModel.save()` downloads `imageUrl` via `CoverImageStore` before insert/update (inside `isSaving`); unchanged covers are reused, changed/removed ones delete the stale file, download failure falls back to the remote URL. `coverModel(localCoverPath, imageUrl)` (`ui/CoverModel.kt`) prefers an existing local file — used by `RecipeCoverCard` and recipe details. Deleting a recipe deletes its file (`MainViewModel.delete`); a backup import replaces the collection, so `SettingsViewModel` calls `clear()` and re-downloads every restored cover.
 - **Theme/mode**: `UserPreferencesRepository` -> `AppTheme` recomposes `MaterialTheme` colors.
 
 ## Navigation
@@ -63,13 +66,13 @@ app/src/main/java/com/github/abelnightroad/
   as a slot into each top-level screen's Scaffold; `BackHandler` returns to `Main`.
   `Recipe` is full-screen (no bottom bar). ViewModels are supplied via
   `QuickCookingViewModelFactory` bound to `QuickCookingApplication`.
-- **Persistence / migrations**: Room `version = 2`. Schema uses `@TypeConverters(StringListConverter::class)` to store `ingredients`/`steps` as JSON arrays (no `\n` delimiter, so multi-line entries round-trip safely). **No migration code exists** (`exportSchema = false`, no schema JSONs — AutoMigration is unavailable): any schema bump must add a real `Migration(2 -> 3)` etc. — there is no `fallbackToDestructiveMigration()`, so the app will fail to open rather than silently wipe data.
+- **Persistence / migrations**: Room `version = 3` (`localCoverPath` added by `AppDatabase.MIGRATION_2_3`, a manual `ALTER TABLE` — `exportSchema = false` means no schema JSONs, so AutoMigration is unavailable, and there is no migration code for 1 -> 2). Schema uses `@TypeConverters(StringListConverter::class)` to store `ingredients`/`steps` as JSON arrays (no `\n` delimiter, so multi-line entries round-trip safely). There is **no** `fallbackToDestructiveMigration()` — any schema bump must add a real `Migration` or the app will fail to open rather than silently wipe data.
 - **UI strings**: all user-facing strings live in `res/values/strings.xml` and are referenced via `stringResource` (no hardcoded literals in composables).
 
 ## Testing notes
 
-- Unit tests cover domain, `BackupSerializer`, `JsonLdRecipeImporter`, and the three ViewModels (using `FakeRecipeRepository`/`FakeUserPreferencesRepository`).
-- DAO/repository tests use **Robolectric** + in-memory Room.
+- Unit tests cover domain, `BackupSerializer`, `JsonLdRecipeImporter`, and the ViewModels (using `FakeRecipeRepository`/`FakeUserPreferencesRepository`/`FakeCoverImageStore`). `FileCoverImageStoreTest` runs on plain JVM (temp dir + fake downloader).
+- DAO/repository/migration tests use **Robolectric** + in-memory Room (`Migration2To3Test` builds a v2 table and asserts the `ALTER TABLE` result).
 - **Environment gotcha**: the toolchain runs on **JDK 26**. Robolectric's bundled ASM rejects class version 70, so the Robolectric-backed tests (`RecipeDaoTest`, `RoomRecipeRepositoryTest`) fail to *instrument* here. They compile and pass under a JDK <= 21. All non-Robolectric unit tests pass on JDK 26.
 - Kotlin bytecode is pinned to JVM 17 (`app/build.gradle.kts`) for Robolectric compatibility.
 - The Kotlin serialization **compiler plugin** is applied (not just the runtime lib) so `@Serializable` backup DTOs get serializers.

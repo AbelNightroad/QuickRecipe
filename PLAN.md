@@ -74,26 +74,26 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
 
 ## B. Offline cover images (no network after save)
 
-- [ ] B1. New `data/image/CoverImageStore.kt`:
+- [x] B1. New `data/image/CoverImageStore.kt`:
       `interface CoverImageStore { suspend fun save(url: String): String?; fun delete(path: String?) }`
-      Impl `FileCoverImageStore(filesDir/covers/, downloader)` — SHA-1(url) filename, 10s timeout
-      `HttpURLConnection`, `Dispatchers.IO`, best-effort `null` on failure. Downloader injectable for tests.
-- [ ] B2. Room: add `localCoverPath: String? = null` to `RecipeEntity`, `Recipe` (domain),
-      `RecipeMappers`. Bump `AppDatabase` to `version = 3` with **manual**
-      `Migration(2, 3)` = `ALTER TABLE recipes ADD COLUMN localCoverPath TEXT` (no fallback).
-- [ ] B3. `BackupSerializer`: exclude `localCoverPath` (keep JSON schema unchanged); on import,
-      trigger best-effort cover download for rows with `imageUrl` and no local path.
-- [ ] B4. `RecipeEditViewModel.save()`: when `imageUrl` present and unchanged-path missing,
-      download cover **before** insert/update (inside existing `isSaving`), store path on recipe;
-      on URL change/removal delete the stale file. Failure → proceed with remote fallback.
-- [ ] B5. Display helper `coverModel(recipe)` (`File(localCoverPath) ?: imageUrl`) used in
-      `RecipeCoverCard` (D) and `RecipeScreen` cover, so no network call once local.
-- [ ] B6. Cleanup: `MainViewModel.delete` also deletes the cover file (repo stays file-agnostic).
-- [ ] B7. Tests: `FileCoverImageStoreTest` (temp dir + fake downloader, failure paths);
-      `Migration2To3Test` (create v2 table via raw SQLite, run migration, assert column);
-      update `RecipeEditViewModelTest` / `MainViewModelTest` / mapper tests for the new field.
-      Note: Robolectric tests need JDK ≤ 21 (known toolchain issue).
-- [ ] B8. Commit(s): store+schema, save-path wiring, display+cleanup, tests, docs.
+      (+ `clear()` for import orphan cleanup). Impl `FileCoverImageStore(filesDir/covers/, downloader)` —
+      SHA-1(url) filename, 10s timeout, 10MB cap `HttpURLConnection`, `Dispatchers.IO`,
+      best-effort `null` on failure. Downloader injectable for tests. `FakeCoverImageStore` in main.
+- [x] B2. Room: `localCoverPath: String? = null` on `RecipeEntity`, `Recipe` (domain),
+      `RecipeMappers`. `AppDatabase` → `version = 3` with **manual** `MIGRATION_2_3`
+      = `ALTER TABLE recipes ADD COLUMN localCoverPath TEXT` (supporting-API override; no fallback).
+- [x] B3. `BackupSerializer` already excludes the field (explicit DTO mapping — verified, no change);
+      `SettingsViewModel.importBackup` clears covers and re-downloads all restored recipes.
+- [x] B4. `RecipeEditViewModel.save()`: downloads the cover before insert/update (inside `isSaving`),
+      stores the path on the recipe, reuses an unchanged cover, deletes the stale file on
+      URL change/removal, cleans up on failed save. Failure → remote fallback.
+- [x] B5. `coverModel(localCoverPath, imageUrl)` (`ui/CoverModel.kt`, prefers an existing local
+      file) used in `RecipeCoverCard` and `RecipeScreen`.
+- [x] B6. `MainViewModel.delete` deletes the cover file after a successful repo delete.
+- [x] B7. Tests: `FileCoverImageStoreTest` (7 cases, plain JVM), `Migration2To3Test` (Robolectric,
+      JDK ≤ 21), `RecipeEditViewModelTest` (reuse/stale/failure cases), `MainViewModelTest`,
+      `SettingsViewModelTest`, all updated — `make test-fast` green.
+- [x] B8. Commit(s): store, schema, save-path, display, delete, import, migration test, docs.
 
 ## C. Discover screen (cards: cover + name + save)
 
@@ -101,8 +101,10 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
       `interface DiscoverSource { val name: String; suspend fun fetch(): List<DiscoveredRecipe> }`
       `data class DiscoveredRecipe(title, imageUrl, sourceUrl)`.
       `CompositeDiscoverSource(sources)` merges results. Registered in
-      `QuickCookingApplication` as `discoverSources` — **empty list until sites are chosen**;
-      adding a site = implement interface + add to this list (document in ARCHITECTURE.md).
+      `QuickCookingApplication` with the **4 chosen sites** (first page / newest only):
+      Recipe Tin Eats, Serious Eats, Aaron and Claire, America's Test Kitchen —
+      jsoup selectors verified against live HTML during implementation;
+      adding another site = implement interface + add to this list.
 - [ ] C2. `DiscoverViewModel` (registered in `QuickCookingViewModelFactory` — replaces the
       deferred A4 stub): state `(loading, items, error, savedSourceUrls)`; `refresh()`;
       `save(discovered)` = fetch `sourceUrl` HTML (reuse `fetchHtml` pattern) → `importer.parse`
@@ -134,4 +136,11 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
 
 ## Open items (blocked on user input)
 
-- [ ] **Culinary sites for Discover** — user to choose; until then `discoverSources` stays empty.
+- [x] ~~**Culinary sites for Discover**~~ — **chosen (user, 2026-05-13)**: scrape the **first
+      page only** (newest recipes) of:
+      1. Recipe Tin Eats — https://www.recipetineats.com/recipes/
+      2. Serious Eats — https://www.seriouseats.com/all-recipes-5117985
+      3. Aaron and Claire — https://aaronandclaire.com/category/recipes/
+      4. America's Test Kitchen — https://www.americastestkitchen.com/recipes/all?s=everest_search_popularity_desc
+      → moved into C1 as concrete `DiscoverSource` implementations (verify selectors by
+      fetching each page during implementation; drop/fallback any site that is JS-only).
