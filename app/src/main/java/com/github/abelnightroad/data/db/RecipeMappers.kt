@@ -12,6 +12,7 @@ fun RecipeEntity.toDomain(): Recipe = Recipe(
     notes = notes,
     sourceUrl = sourceUrl,
     imageUrl = imageUrl,
+    localCoverPath = localCoverPath,
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = Instant.ofEpochMilli(updatedAt),
 )
@@ -25,6 +26,7 @@ fun Recipe.toEntity(): RecipeEntity = RecipeEntity(
     notes = notes,
     sourceUrl = sourceUrl,
     imageUrl = imageUrl,
+    localCoverPath = localCoverPath,
     createdAt = createdAt.toEpochMilli(),
     updatedAt = updatedAt.toEpochMilli(),
 )

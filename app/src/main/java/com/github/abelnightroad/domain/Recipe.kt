@@ -22,6 +22,7 @@ data class Recipe(
     val notes: String = "",
     val sourceUrl: String? = null,
     val imageUrl: String? = null,
+    val localCoverPath: String? = null,
     val createdAt: Instant = Instant.now(),
     val updatedAt: Instant = Instant.now(),
 ) {
