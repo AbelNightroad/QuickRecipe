@@ -3,6 +3,7 @@ package com.github.abelnightroad.ui.recipe
 import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.abelnightroad.data.image.CoverImageStore
 import com.github.abelnightroad.data.import.ImportException
 import com.github.abelnightroad.data.import.RecipeImporter
 import com.github.abelnightroad.data.repository.RecipeRepository
@@ -28,6 +29,8 @@ data class RecipeEditState(
     val notesText: String = "",
     val sourceUrl: String = "",
     val imageUrl: String? = null,
+    val localCoverPath: String? = null,
+    val originalImageUrl: String? = null,
     val isEditing: Boolean = false,
     val readOnly: Boolean = false,
     val error: String? = null,
@@ -39,6 +42,7 @@ class RecipeEditViewModel(
     private val application: Application,
     private val repository: RecipeRepository,
     private val importer: RecipeImporter,
+    private val coverStore: CoverImageStore,
     private val fetchHtml: suspend (String) -> String = { url ->
         withContext(Dispatchers.IO) { fetchWithTimeout(url) }
     },
@@ -77,6 +81,8 @@ class RecipeEditViewModel(
             notesText = recipe.notes,
             sourceUrl = recipe.sourceUrl ?: "",
             imageUrl = recipe.imageUrl,
+            localCoverPath = recipe.localCoverPath,
+            originalImageUrl = recipe.imageUrl,
             isEditing = true,
             readOnly = true,
         )
@@ -127,6 +133,13 @@ class RecipeEditViewModel(
     suspend fun save(): Result<Long> {
         val s = _state.value
         _state.update { it.copy(isSaving = true, error = null) }
+        val imageUrl = s.imageUrl?.takeIf { it.isNotBlank() }
+        val localCoverPath = when {
+            imageUrl == null -> null
+            imageUrl == s.originalImageUrl && s.localCoverPath != null -> s.localCoverPath
+            else -> coverStore.save(imageUrl)
+        }
+        val stalePath = s.localCoverPath?.takeIf { it != localCoverPath }
         val recipe = Recipe(
             id = s.id,
             title = s.title,
@@ -135,18 +148,26 @@ class RecipeEditViewModel(
             cuisine = s.cuisine.toCuisineList(),
             notes = s.notesText.trim(),
             sourceUrl = s.sourceUrl.takeIf { it.isNotBlank() },
-            imageUrl = s.imageUrl?.takeIf { it.isNotBlank() },
+            imageUrl = imageUrl,
+            localCoverPath = localCoverPath,
         )
         val result = if (s.isEditing) {
             repository.update(recipe).map { recipe.id }
         } else {
             repository.insert(recipe)
         }
+        when {
+            result.isFailure && localCoverPath != null && localCoverPath != s.localCoverPath ->
+                coverStore.delete(localCoverPath)
+            result.isSuccess && stalePath != null -> coverStore.delete(stalePath)
+        }
         _state.update {
             it.copy(
                 isSaving = false,
                 error = if (result.isFailure) it.error ?: "Invalid recipe." else null,
                 cuisine = recipe.cuisine.joinToString(", "),
+                localCoverPath = if (result.isSuccess) localCoverPath else it.localCoverPath,
+                originalImageUrl = if (result.isSuccess) imageUrl else it.originalImageUrl,
             )
         }
         return result

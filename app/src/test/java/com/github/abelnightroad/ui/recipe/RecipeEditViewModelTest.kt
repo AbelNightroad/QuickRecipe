@@ -1,6 +1,7 @@
 package com.github.abelnightroad.ui.recipe
 
 import android.app.Application
+import com.github.abelnightroad.data.image.FakeCoverImageStore
 import com.github.abelnightroad.data.import.JsonLdRecipeImporter
 import com.github.abelnightroad.data.repository.FakeRecipeRepository
 import com.github.abelnightroad.domain.Recipe
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -20,12 +22,13 @@ import org.junit.Test
 class RecipeEditViewModelTest {
 
     private val repository = FakeRecipeRepository()
+    private val coverStore = FakeCoverImageStore()
     private lateinit var vm: RecipeEditViewModel
 
     @Before
     fun setup() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = RecipeEditViewModel(Application(), repository, JsonLdRecipeImporter())
+        vm = RecipeEditViewModel(Application(), repository, JsonLdRecipeImporter(), coverStore)
     }
 
     @After
@@ -87,6 +90,7 @@ class RecipeEditViewModelTest {
             application = Application(),
             repository = repository,
             importer = JsonLdRecipeImporter(),
+            coverStore = coverStore,
             fetchHtml = { html },
         )
         vm.onSourceUrlChange("https://example.com/sushi")
@@ -97,5 +101,72 @@ class RecipeEditViewModelTest {
         assertEquals(listOf("Rice"), state.ingredientsText.lines())
         assertEquals("Japanese", state.cuisine)
         assertEquals(false, state.importing)
+    }
+
+    @Test
+    fun `save downloads the cover and stores the local path`() = runTest {
+        vm.onTitleChange("Sushi")
+        vm.onIngredientsChange("Rice")
+        vm.onStepsChange("Roll")
+        vm.onImageUrlChange("https://example.com/sushi.jpg")
+
+        vm.save().getOrThrow()
+
+        assertEquals(listOf("https://example.com/sushi.jpg"), coverStore.savedUrls)
+        assertEquals("/fake/covers/1.img", repository.current().first().localCoverPath)
+    }
+
+    @Test
+    fun `save reuses the stored cover without downloading again`() = runTest {
+        repository.insert(
+            Recipe(
+                id = 5,
+                title = "Pad Thai",
+                ingredients = listOf("Noodles"),
+                steps = listOf("Boil"),
+                imageUrl = "https://example.com/pad-thai.jpg",
+                localCoverPath = "/fake/covers/1.img",
+            ),
+        )
+        vm.open(repository.current().first())
+
+        vm.save().getOrThrow()
+
+        assertTrue(coverStore.savedUrls.isEmpty())
+        assertEquals("/fake/covers/1.img", repository.current().first().localCoverPath)
+    }
+
+    @Test
+    fun `save deletes the stale cover when the url changes`() = runTest {
+        repository.insert(
+            Recipe(
+                id = 5,
+                title = "Pad Thai",
+                ingredients = listOf("Noodles"),
+                steps = listOf("Boil"),
+                imageUrl = "https://example.com/old.jpg",
+                localCoverPath = "/fake/covers/old.img",
+            ),
+        )
+        vm.open(repository.current().first())
+        vm.onImageUrlChange("https://example.com/new.jpg")
+
+        vm.save().getOrThrow()
+
+        assertEquals(listOf("/fake/covers/old.img"), coverStore.deletedPaths)
+        assertEquals("https://example.com/new.jpg", repository.current().first().imageUrl)
+    }
+
+    @Test
+    fun `save still stores the recipe when the cover download fails`() = runTest {
+        coverStore.failSave = true
+        vm.onTitleChange("Sushi")
+        vm.onIngredientsChange("Rice")
+        vm.onStepsChange("Roll")
+        vm.onImageUrlChange("https://example.com/sushi.jpg")
+
+        vm.save().getOrThrow()
+
+        assertNull(repository.current().first().localCoverPath)
     }
 }
