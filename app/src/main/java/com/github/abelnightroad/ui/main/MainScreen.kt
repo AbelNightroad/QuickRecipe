@@ -1,31 +1,22 @@
 package com.github.abelnightroad.ui.main
 
 import android.content.Intent
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import compose.icons.Octicons
-import compose.icons.octicons.*
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,10 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -46,18 +34,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import com.github.abelnightroad.data.db.SortKey
 import com.github.abelnightroad.domain.Recipe
-import com.github.abelnightroad.ui.cuisineColor
+import com.github.abelnightroad.ui.RecipeCoverCard
 import com.github.abelnightroad.R
-
-private val COVER_SIZE = 160.dp
+import compose.icons.Octicons
+import compose.icons.octicons.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,26 +97,39 @@ fun MainScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
                 items(recipes, key = { it.id }) { recipe ->
-                    RecipeCard(
-                        recipe = recipe,
-                        onClick = { onEditRecipe(recipe) },
-                        showMenu = menuRecipe == recipe,
-                        onDismissMenu = { menuRecipe = null },
-                        onLongClick = { menuRecipe = recipe },
-                        onShare = {
-                            menuRecipe = null
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, recipe.title)
-                                putExtra(Intent.EXTRA_TEXT, recipe.toShareText())
-                            }
-                            context.startActivity(Intent.createChooser(intent, "Share recipe"))
-                        },
-                        onDelete = {
-                            menuRecipe = null
-                            pendingDelete = recipe
-                        },
-                    )
+                    Box {
+                        RecipeCoverCard(
+                            recipe = recipe,
+                            onClick = { onEditRecipe(recipe) },
+                            onLongClick = { menuRecipe = recipe },
+                        )
+                        DropdownMenu(
+                            expanded = menuRecipe == recipe,
+                            onDismissRequest = { menuRecipe = null },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.share)) },
+                                leadingIcon = { Icon(Octicons.Share16, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                onClick = {
+                                    menuRecipe = null
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, recipe.title)
+                                        putExtra(Intent.EXTRA_TEXT, recipe.toShareText())
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Share recipe"))
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete)) },
+                                leadingIcon = { Icon(Octicons.Trash16, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                onClick = {
+                                    menuRecipe = null
+                                    pendingDelete = recipe
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -172,70 +167,5 @@ private fun SortToggle(current: SortKey, onSelect: (SortKey) -> Unit) {
             onClick = { onSelect(SortKey.CUISINE) },
             label = { Text(stringResource(R.string.sort_cuisine)) },
         )
-    }
-}
-
-@Composable
-private fun RecipeCard(
-    recipe: Recipe,
-    onClick: () -> Unit,
-    showMenu: Boolean,
-    onDismissMenu: () -> Unit,
-    onLongClick: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Box {
-        Card(
-            modifier = Modifier.fillMaxWidth()
-                .pointerInput(recipe.id) {
-                    detectTapGestures(
-                        onTap = { onClick() },
-                        onLongPress = { onLongClick() },
-                    )
-                },
-        ) {
-            Column {
-                if (recipe.imageUrl != null) {
-                    AsyncImage(
-                        model = recipe.imageUrl,
-                        contentDescription = recipe.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(COVER_SIZE),
-                    )
-                }
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text(recipe.title, style = MaterialTheme.typography.titleMedium)
-                    if (recipe.cuisine.isNotEmpty()) {
-                        recipe.cuisine.forEach { tag ->
-                            SuggestionChip(
-                                onClick = { },
-                                label = { Text(tag) },
-                                colors = SuggestionChipDefaults.suggestionChipColors(
-                                    containerColor = cuisineColor(tag),
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                ),
-                                modifier = Modifier.padding(top = 4.dp, end = 4.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = onDismissMenu,
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.share)) },
-                leadingIcon = { Icon(Octicons.Share16, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                onClick = onShare,
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.delete)) },
-                leadingIcon = { Icon(Octicons.Trash16, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                onClick = onDelete,
-            )
-        }
     }
 }
