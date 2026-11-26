@@ -1,7 +1,7 @@
 # PLAN — Bottom Nav, Offline Covers, Discover
 
 Research-based implementation plan. Check boxes as tasks complete: `[ ]` pending, `[x]` done.
-Order matters: A → B → C (Discover reuses the cover store from B).
+Order matters: A → B → D → C (Discover reuses the cover store from B and the shared card from D).
 
 ## Research findings (2026-05-13)
 
@@ -18,6 +18,9 @@ Order matters: A → B → C (Discover reuses the cover store from B).
   not just store title+image.
 - ViewModel wiring = `QuickCookingViewModelFactory` `when` — add `DiscoverViewModel` there.
 - All user-facing strings live in `res/values/strings.xml`.
+- Home card (`MainScreen.RecipeCard`): cover = `160.dp` height × full cell width; title is
+  single-line default; cuisine chips stack **vertically** (one per line, `padding(top = 4.dp)`).
+  Discover cards must match → extract a shared card composable (section D).
 
 ## Decisions (flag in review if wrong)
 
@@ -27,6 +30,10 @@ Order matters: A → B → C (Discover reuses the cover store from B).
 - Discover with no configured sources shows an empty-state message (sources plugged in later).
 - Backup JSON does **not** include `localCoverPath` (device-specific); import re-downloads covers.
 - Cover download failures are non-fatal: save proceeds with remote URL fallback.
+- Cards are uniform across Home and Discover via one shared `ui/RecipeCoverCard.kt`:
+  fixed cover (`fillMaxWidth().height(160.dp)`, `ContentScale.Crop` — identical in both
+  2-column grids), title `maxLines = 2` + `TextOverflow.Ellipsis`, cuisine tags in a
+  **single `Row`** (horizontal scroll) = 1 line max.
 
 ---
 
@@ -71,6 +78,20 @@ Order matters: A → B → C (Discover reuses the cover store from B).
       Note: Robolectric tests need JDK ≤ 21 (known toolchain issue).
 - [ ] B8. Commit(s): store+schema, save-path wiring, display+cleanup, tests, docs.
 
+## D. Uniform card UI (Home + Discover) — before C3
+
+- [ ] D1. Extract `ui/RecipeCoverCard.kt` from `MainScreen.RecipeCard`:
+      cover `fillMaxWidth().height(160.dp)` + `ContentScale.Crop`; title
+      `maxLines = 2, overflow = TextOverflow.Ellipsis`; cuisine tags as one `Row`
+      with `horizontalScroll(rememberScrollState())` (1 line, chip colors from
+      `cuisineColor` unchanged). Params: `recipe`, `onClick`, `onLongClick`
+      (menu stays in `MainScreen` — card only exposes gestures/callbacks).
+- [ ] D2. Migrate `MainScreen` grid to `RecipeCoverCard` (long-press menu, share,
+      delete behavior preserved; visual parity except the new title/tags rules).
+- [ ] D3. Verify uniformity: Home and Discover covers same size; long titles ellipsize
+      at 2 lines; tag rows scroll on 1 line. Update affected tests; run test suite.
+- [ ] D4. Docs: ARCHITECTURE.md UI conventions (shared card) + commit(s).
+
 ## C. Discover screen (cards: cover + name + save)
 
 - [ ] C1. `data/discover/DiscoverSource.kt`:
@@ -83,8 +104,9 @@ Order matters: A → B → C (Discover reuses the cover store from B).
       `save(discovered)` = fetch `sourceUrl` HTML (reuse `fetchHtml` pattern) → `importer.parse`
       → `repository.insert` → `CoverImageStore.save` → mark saved. Duplicate guard:
       `RecipeDao.existsBySourceUrl(url)` query + repository method.
-- [ ] C3. `DiscoverScreen`: 2-column `LazyVerticalGrid` (matches Home), card = cover image
-      (remote — transient until saved) + title + save icon button (`Octicons.Bookmark16`/`Plus16`);
+- [ ] C3. `DiscoverScreen`: 2-column `LazyVerticalGrid` (matches Home) using the shared
+      `RecipeCoverCard` from D (uniform cover size, 2-line ellipsized name, 1-line tags)
+      plus a save icon button overlay (`Octicons.Bookmark16`/`Plus16`);
       states: loading spinner, empty ("No sources configured yet"), error + retry.
       Save feedback: button disables on success, `Snackbar` on failure (ImportException message).
       No bottom bar changes (from A3); no FAB on this tab.
@@ -102,6 +124,8 @@ Order matters: A → B → C (Discover reuses the cover store from B).
 - [ ] All checkboxes above checked; `./gradlew test` green on JDK ≤ 21 (non-Robolectric subset on JDK 26).
 - [ ] Manual smoke: tab switch incl. process-death restore; airplane mode shows saved covers
       from Home; Discover empty state; save flow with a real site once sources are configured.
+- [ ] Cards uniform across Home/Discover: equal cover size, name ≤ 2 lines with ellipsis,
+      tags on a single line.
 - [ ] ARCHITECTURE.md matches reality; PLAN.md reflects final state; no `Co-Authored-By` trailers.
 
 ## Open items (blocked on user input)
