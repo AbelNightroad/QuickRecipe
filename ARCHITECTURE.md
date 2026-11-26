@@ -30,8 +30,11 @@ app/src/main/java/com/github/abelnightroad/
   ui/
     theme/AppTheme.kt        # resolveColorScheme + AppTheme composable
     QuickCookingApp.kt        # state-based nav (sealed Screen), wires ViewModels
+    Screen.kt                 # Screen sealed interface + ScreenSaver
+    BottomNavBar.kt           # icon-only bottom bar (Home/Discover/Settings)
     QuickCookingViewModelFactory.kt
     main/                       # MainScreen, MainViewModel
+    discover/                   # DiscoverScreen (placeholder empty state)
     settings/                  # SettingsScreen, SettingsViewModel
     recipe/                    # RecipeScreen, RecipeEditViewModel, RecipeEditState
 ```
@@ -54,8 +57,13 @@ app/src/main/java/com/github/abelnightroad/
 
 ## Navigation
 
-- **Navigation**: No Navigation component. `QuickCookingApp` holds a `Screen` (`Main`/`Settings`/`Recipe`) in `rememberSaveable` with a `Saver`; `BackHandler` returns to `Main`. ViewModels are supplied via `QuickCookingViewModelFactory` bound to `QuickCookingApplication`.
-- **Persistence / migrations**: Room `version = 2`. Schema uses `@TypeConverters(StringListConverter::class)` to store `ingredients`/`steps` as JSON arrays (no `\n` delimiter, so multi-line entries round-trip safely). `AppDatabase` declares an explicit `AutoMigration(1 -> 2)` and has **no** `fallbackToDestructiveMigration()` — any future schema bump must add a real `Migration` or the app will fail to open rather than silently wipe data.
+- **Navigation**: No Navigation component. `QuickCookingApp` holds a `Screen`
+  (`Main`/`Discover`/`Settings`/`Recipe`, in `ui/Screen.kt`) in `rememberSaveable` with a
+  `Saver`; an icon-only bottom bar (`ui/BottomNavBar.kt`, Home/Discover/Settings) is passed
+  as a slot into each top-level screen's Scaffold; `BackHandler` returns to `Main`.
+  `Recipe` is full-screen (no bottom bar). ViewModels are supplied via
+  `QuickCookingViewModelFactory` bound to `QuickCookingApplication`.
+- **Persistence / migrations**: Room `version = 2`. Schema uses `@TypeConverters(StringListConverter::class)` to store `ingredients`/`steps` as JSON arrays (no `\n` delimiter, so multi-line entries round-trip safely). **No migration code exists** (`exportSchema = false`, no schema JSONs — AutoMigration is unavailable): any schema bump must add a real `Migration(2 -> 3)` etc. — there is no `fallbackToDestructiveMigration()`, so the app will fail to open rather than silently wipe data.
 - **UI strings**: all user-facing strings live in `res/values/strings.xml` and are referenced via `stringResource` (no hardcoded literals in composables).
 
 ## Testing notes
@@ -69,7 +77,9 @@ app/src/main/java/com/github/abelnightroad/
 ## Entry points
 
 - `MainActivity` -> `QuickCookingApp` (Main grid).
-- Settings (top bar) -> `SettingsScreen` (theme dropdown, backup Export/Import side-by-side, About card). Dark mode is toggled from the Main grid, not Settings.
+- Bottom bar: Home (grid) / Discover (placeholder empty state until sources are configured) /
+  Settings (theme dropdown, backup Export/Import side-by-side, About card). Dark mode is
+  toggled from the Main grid top bar, not Settings. The top bar no longer hosts a settings icon.
 - FAB -> `RecipeScreen` (blank add form; re-opening always starts blank). Tapping a card -> read-only details with an edit button.
 ## Commit conventions
 
