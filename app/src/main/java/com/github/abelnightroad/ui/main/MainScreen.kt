@@ -63,7 +63,7 @@ private val COVER_SIZE = 160.dp
 @Composable
 fun MainScreen(
     viewModel: MainViewModel,
-    onOpenSettings: () -> Unit,
+    bottomBar: @Composable () -> Unit,
     onAddRecipe: () -> Unit,
     onEditRecipe: (Recipe) -> Unit,
 ) {
@@ -89,12 +89,10 @@ fun MainScreen(
                             modifier = Modifier.size(22.dp),
                         )
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Octicons.Gear16, contentDescription = stringResource(R.string.settings), modifier = Modifier.size(22.dp))
-                    }
                 },
             )
         },
+        bottomBar = bottomBar,
         floatingActionButton = {
             FloatingActionButton(onClick = onAddRecipe) {
                 Icon(Octicons.Plus16, contentDescription = stringResource(R.string.add_recipe))
