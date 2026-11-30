@@ -161,6 +161,47 @@ class JsonLdRecipeImporterTest {
     }
 
     @Test
+    fun `decodes HTML entities left in JSON-LD values`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Nigella&#8217;s &quot;Fudge&quot; Cake",
+             "recipeIngredient":["Tom &amp; Jerry beans","Flour &#43; sugar"],
+             "recipeInstructions":[{"@type":"HowToStep","text":"Whisk &amp; fold gently."}]}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/cake")
+
+        assertEquals("Nigella’s \"Fudge\" Cake", recipe.title)
+        assertEquals(listOf("Tom & Jerry beans", "Flour + sugar"), recipe.ingredients)
+        assertEquals(listOf("Whisk & fold gently."), recipe.steps)
+    }
+
+    @Test
+    fun `removes the stray comma after an open parenthesis in ingredients`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Kale Pesto Pasta",
+             "recipeIngredient":["4 cups kale leaves (, torn by hand, about 4 stems)",
+                                 "1 garlic clove (, minced using garlic press)",
+                                 "Parmesan (, for serving)"],
+             "recipeInstructions":["Blitz everything."]}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/pesto")
+
+        assertEquals(
+            listOf(
+                "4 cups kale leaves ( torn by hand, about 4 stems)",
+                "1 garlic clove ( minced using garlic press)",
+                "Parmesan ( for serving)",
+            ),
+            recipe.ingredients,
+        )
+    }
+
+    @Test
     fun `parses allrecipes recipe`() = runTest {
         val html = """
             <html><head>

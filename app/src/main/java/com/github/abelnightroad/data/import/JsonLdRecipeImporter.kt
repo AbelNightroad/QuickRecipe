@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jsoup.Jsoup
+import org.jsoup.parser.Parser
 
 class JsonLdRecipeImporter : RecipeImporter {
 
@@ -133,5 +134,12 @@ class JsonLdRecipeImporter : RecipeImporter {
     }
 
     private fun JsonElement.asText(): String? =
-        (this as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+        (this as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }?.let { sanitize(it) }
+
+    /**
+     * Yoast double-encodes JSON-LD text (`&quot;`, `&#39;`, `&amp;` survive parsing
+     * verbatim) and site-authored notes carry a stray comma after `(` (`(, `).
+     */
+    private fun sanitize(text: String): String =
+        Parser.unescapeEntities(text, true).replace("(, ", "( ")
 }
