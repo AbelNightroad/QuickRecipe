@@ -93,6 +93,10 @@ app/src/main/java/com/github/abelnightroad/
 ## Commit conventions
 
 - Commit after **every** discrete change — each feature, fix, chore, or refactor gets its own commit.
+- Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` with every feature/fix
+  batch so the version tracks what shipped; `resValue` exposes it as `R.string.app_version`
+  and the About card in Settings renders it through the `R.string.version` format string
+  (no BuildConfig — the project has no Java sources and JDK 27's jlink breaks `javac`).
 - Never add `Co-Authored-By` trailer lines (e.g. `Co-Authored-By: Claude ...`) to commit messages. Commit as the human author only.
 
 ## UI conventions
