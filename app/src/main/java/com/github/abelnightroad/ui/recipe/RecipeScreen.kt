@@ -136,8 +136,10 @@ fun RecipeScreen(
                 }
 
                 Section(title = stringResource(R.string.steps_title)) {
-                    state.stepsText.lines().filter { it.isNotBlank() }.forEachIndexed { i, step ->
-                        Text("${i + 1}. $step")
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        state.stepsText.lines().filter { it.isNotBlank() }.forEachIndexed { i, step ->
+                            Text("${i + 1}. $step")
+                        }
                     }
                 }
 
