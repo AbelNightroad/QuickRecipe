@@ -9,7 +9,7 @@ Settings, dark/light toggle on main, and JSON backup export/import. TDD.
 - **Kotlin 2.2** + **Jetpack Compose** (Material3, Compose BOM 2025.10).
 - **Room 2.8** persistence; **KSP** for Room codegen.
 - **DataStore (Preferences)** for theme/mode settings.
-- **jsoup** + **kotlinx-serialization** for website import and backup JSON.
+- **jsoup** + **kotlinx-serialization** for website import, Discover listing scrapes and backup JSON.
 - **Coil 3** for image loading (network + local cache); **compose-icons Octicons** (`br.com.devsrsouza.compose.icons.android:octicons`) for app icons.
 - Tests: **JUnit4**, **Robolectric** (Room/DAO), **turbine**, **kotlinx-coroutines-test**.
 
@@ -22,8 +22,10 @@ app/src/main/java/com/github/abelnightroad/
   domain/                        # Recipe (value type + validation); cuisine is a list of free-text tags (comma-separated in the editor, Title-Cased + de-duplicated)
   data/
     db/                        # RecipeEntity, RecipeDao, RecipeMappers, SortKey, AppDatabase
+    discover/                  # DiscoverSource (iface), HtmlListingSource + 4 site scrapers
     import/                    # RecipeImporter (iface), JsonLdRecipeImporter, ImportException
     image/                     # CoverImageStore (local cover files), FakeCoverImageStore
+    net/                       # fetchHtml (shared HTTP GET, 15s timeout)
     repository/                # RecipeRepository (iface), RoomRecipeRepository, FakeRecipeRepository
     settings/                 # UserPreferences, UserPreferencesRepository, FakeUserPreferencesRepository
     backup/                   # BackupSerializer (JSON <-> List<Recipe>)
@@ -35,7 +37,7 @@ app/src/main/java/com/github/abelnightroad/
     BottomNavBar.kt           # icon-only bottom bar (Home/Discover/Settings)
     QuickCookingViewModelFactory.kt
     main/                       # MainScreen, MainViewModel
-    discover/                   # DiscoverScreen (placeholder empty state)
+    discover/                   # DiscoverScreen (grid/states/save) + DiscoverViewModel
     settings/                  # SettingsScreen, SettingsViewModel
     recipe/                    # RecipeScreen, RecipeEditViewModel, RecipeEditState
 ```
@@ -48,14 +50,16 @@ app/src/main/java/com/github/abelnightroad/
 - `RecipeRepository` — `recipes(sortKey)`, `getById`, `insert`, `update`, `delete`, `exportBackup`, `importBackup` (all `Result`-based).
 - `UserPreferencesRepository` — `userPreferences: Flow<UserPreferences>`; `setTheme`, `setDarkMode`.
 - `CoverImageStore` (`data/image`) — `save(url): String?` (download to `filesDir/covers/<sha1>.<ext>`, 10s/10MB limits, best-effort), `delete(path)`, `clear()`; `FileCoverImageStore` + `FakeCoverImageStore`.
+- `DiscoverSource` (`data/discover`) — `name` + `suspend fetch(): List<DiscoveredRecipe>` (`DiscoveredRecipe(title, imageUrl, sourceUrl)`). `HtmlListingSource` fetches one listing page via `fetchHtml` and delegates markup to subclass `parse(doc): List<DiscoveredRecipe>` (returns `abstract`, so tests construct subclasses over fixture HTML); results are de-duplicated by `sourceUrl`. Implementations: `RecipeTinEatsSource`, `SeriousEatsSource`, `AaronAndClaireSource`, `AmericasTestKitchenSource`. Adding a site = new subclass registered in `QuickCookingApplication.discoverSources`.
 
 ## Control / data flow
 
 - **Main grid**: `MainViewModel.recipes` = `repository.recipes(sortKey).stateIn(...)`. `MainScreen` renders a 2-column `LazyVerticalGrid`; sort chips switch `SortKey`; dark toggle calls `prefs.setDarkMode`.
 - **Add/details/edit**: `RecipeScreen` + `RecipeEditViewModel`. `open(recipe)` shows a recipe read-only (details) when `recipe != null`, or a blank form for new. A bar-edit button (`startEditing`) switches to editable. Manual fields or `importFromUrl()` (injected `fetchHtml` + `JsonLdRecipeImporter`) fill the form; `save()` inserts (new) or updates (edit) and stores the remote `imageUrl` verbatim. `save()` exposes an `isSaving` flag so the Save button disables and shows "Saving…". On process death the `Screen.Recipe` Saver persists the recipe id and `RecipeEditViewModel.open` reloads it.
-- **Web import**: `RecipeImporter.parse(html, url)` is routed by `RoutingRecipeImporter` — Instagram URLs go to `InstagramRecipeImporter` (caption split into ingredients/steps), everything else to `JsonLdRecipeImporter` (schema.org `Recipe` from `<script type=application/ld+json>`, incl. `@graph`). A recipe needs a name and at least one of ingredients/steps; missing both throws `ImportException`. Instagram parsing is wrapped so login-walled/JS-rendered pages surface a clear `ImportException` rather than a raw error. `fetchHtml` uses `HttpURLConnection` with a 15s connect/read timeout.
+- **Web import**: `RecipeImporter.parse(html, url)` is routed by `RoutingRecipeImporter` — Instagram URLs go to `InstagramRecipeImporter` (caption split into ingredients/steps), everything else to `JsonLdRecipeImporter` (schema.org `Recipe` from `<script type=application/ld+json>`, incl. `@graph`). A recipe needs a name and at least one of ingredients/steps; missing both throws `ImportException`. Instagram parsing is wrapped so login-walled/JS-rendered pages surface a clear `ImportException` rather than a raw error. `fetchHtml` (`data/net/fetchHtml.kt`, shared with Discover) uses `HttpURLConnection` with a 15s connect/read timeout and is injected as a `suspend (String) -> String` lambda so tests stub it.
 - **Backup**: `BackupSerializer` <-> JSON (with a `version` field; importing a newer version throws a clear error). `RoomRecipeRepository.exportBackup()` reads all rows; `importBackup()` validates every recipe, then atomically replaces the collection inside a Room transaction (`withTransaction { deleteAll(); insertAll }`) so an interrupted import cannot wipe data. Export writes to `cacheDir` and prunes all but the 4 newest backups.
 - **Offline covers**: `RecipeEditViewModel.save()` downloads `imageUrl` via `CoverImageStore` before insert/update (inside `isSaving`); unchanged covers are reused, changed/removed ones delete the stale file, download failure falls back to the remote URL. `coverModel(localCoverPath, imageUrl)` (`ui/CoverModel.kt`) prefers an existing local file — used by `RecipeCoverCard` and recipe details. Deleting a recipe deletes its file (`MainViewModel.delete`); a backup import replaces the collection, so `SettingsViewModel` calls `clear()` and re-downloads every restored cover.
+- **Discover**: `DiscoverViewModel` fetches all registered sources in parallel (`coroutineScope` + `async`) — a failing site is skipped and only an all-sources failure surfaces `error` (retry button). `state` combines `_state` with `repository.recipes()` to derive `savedSourceUrls`, so already-saved cards disable their save button without an extra DAO query. `save(item)` fetches the card's `sourceUrl` (full page — `Recipe.validate()` needs ingredients), runs `RecipeImporter.parse`, falls back to the card image when the JSON-LD has none, downloads it via `CoverImageStore`, then inserts; failures set `saveError` (Snackbar) and always clear `savingUrls`.
 - **Theme/mode**: `UserPreferencesRepository` -> `AppTheme` recomposes `MaterialTheme` colors.
 
 ## Navigation
@@ -71,7 +75,7 @@ app/src/main/java/com/github/abelnightroad/
 
 ## Testing notes
 
-- Unit tests cover domain, `BackupSerializer`, `JsonLdRecipeImporter`, and the ViewModels (using `FakeRecipeRepository`/`FakeUserPreferencesRepository`/`FakeCoverImageStore`). `FileCoverImageStoreTest` runs on plain JVM (temp dir + fake downloader).
+- Unit tests cover domain, `BackupSerializer`, importers, the Discover site parsers (`DiscoverSourcesTest`, fixture HTML per selector + `fetch()` base-URI/dedupe), and the ViewModels (using `FakeRecipeRepository`/`FakeUserPreferencesRepository`/`FakeCoverImageStore`). `FileCoverImageStoreTest` runs on plain JVM (temp dir + fake downloader).
 - DAO/repository/migration tests use **Robolectric** + in-memory Room (`Migration2To3Test` builds a v2 table and asserts the `ALTER TABLE` result).
 - **Environment gotcha**: the toolchain runs on **JDK 26**. Robolectric's bundled ASM rejects class version 70, so the Robolectric-backed tests (`RecipeDaoTest`, `RoomRecipeRepositoryTest`) fail to *instrument* here. They compile and pass under a JDK <= 21. All non-Robolectric unit tests pass on JDK 26.
 - Kotlin bytecode is pinned to JVM 17 (`app/build.gradle.kts`) for Robolectric compatibility.
@@ -80,9 +84,11 @@ app/src/main/java/com/github/abelnightroad/
 ## Entry points
 
 - `MainActivity` -> `QuickCookingApp` (Main grid).
-- Bottom bar: Home (grid) / Discover (placeholder empty state until sources are configured) /
-  Settings (theme dropdown, backup Export/Import side-by-side, About card). Dark mode is
-  toggled from the Main grid top bar, not Settings. The top bar no longer hosts a settings icon.
+- Bottom bar: Home (grid) / Discover (2-column listing scraped from the 4 registered sites,
+  per-card save-to-collection; loading spinner, empty, error+retry states and a failure
+  Snackbar) / Settings (theme dropdown, backup Export/Import side-by-side, About card). Dark
+  mode is toggled from the Main grid top bar, not Settings. The top bar no longer hosts a
+  settings icon.
 - FAB -> `RecipeScreen` (blank add form; re-opening always starts blank). Tapping a card -> read-only details with an edit button.
 ## Commit conventions
 

@@ -97,42 +97,51 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
 
 ## C. Discover screen (cards: cover + name + save)
 
-- [ ] C1. `data/discover/DiscoverSource.kt`:
+- [x] C1. `data/discover/DiscoverSources.kt`:
       `interface DiscoverSource { val name: String; suspend fun fetch(): List<DiscoveredRecipe> }`
-      `data class DiscoveredRecipe(title, imageUrl, sourceUrl)`.
-      `CompositeDiscoverSource(sources)` merges results. Registered in
-      `QuickCookingApplication` with the **4 chosen sites** (first page / newest only):
+      `data class DiscoveredRecipe(title, imageUrl, sourceUrl)`. Merging of sources lives in
+      `DiscoverViewModel.fetchAll()` (parallel `async`, no separate `CompositeDiscoverSource` —
+      one owner for failure isolation). Registered in
+      `QuickCookingApplication.discoverSources` with the **4 chosen sites** (first page only):
       Recipe Tin Eats, Serious Eats, Aaron and Claire, America's Test Kitchen —
-      jsoup selectors verified against live HTML during implementation;
-      adding another site = implement interface + add to this list.
-- [ ] C2. `DiscoverViewModel` (registered in `QuickCookingViewModelFactory` — replaces the
-      deferred A4 stub): state `(loading, items, error, savedSourceUrls)`; `refresh()`;
-      `save(discovered)` = fetch `sourceUrl` HTML (reuse `fetchHtml` pattern) → `importer.parse`
-      → `repository.insert` → `CoverImageStore.save` → mark saved. Duplicate guard:
-      `RecipeDao.existsBySourceUrl(url)` query + repository method.
-- [ ] C3. `DiscoverScreen`: 2-column `LazyVerticalGrid` (matches Home) using the shared
+      jsoup selectors verified against saved live HTML (`HtmlListingSource.parse`);
+      adding another site = subclass + add to this list.
+- [x] C2. `DiscoverViewModel` (registered in `QuickCookingViewModelFactory` — replaces the
+      deferred A4 stub): state `(loading, items, error, saveError, savingUrls, savedSourceUrls,
+      sourcesConfigured)`; `refresh()`; `save(discovered)` = fetch `sourceUrl` HTML (injected
+      `fetchHtml`) → `importer.parse` → card-image fallback → `CoverImageStore.save` →
+      `repository.insert`. Duplicate guard: `savedSourceUrls` derived from
+      `repository.recipes()` flow (no extra DAO query — plan's `existsBySourceUrl` not needed).
+- [x] C3. `DiscoverScreen`: 2-column `LazyVerticalGrid` (matches Home) using the shared
       `RecipeCoverCard` from D (uniform cover size, 2-line ellipsized name, 1-line tags)
-      plus a save icon button overlay (`Octicons.Bookmark16`/`Plus16`);
-      states: loading spinner, empty ("No sources configured yet"), error + retry.
-      Save feedback: button disables on success, `Snackbar` on failure (ImportException message).
+      plus a save overlay (`Octicons.Bookmark16`, spinner while saving);
+      states: loading spinner, empty ("No sources configured yet"), "No recipes found",
+      error + retry. Save failure → `Snackbar` (`ImportException`/IO message).
       No bottom bar changes (from A3); no FAB on this tab.
-- [ ] C4. Strings: `discover_title`, `discover_empty`, `discover_save`, `discover_saved`,
-      `discover_load_failed` in `strings.xml`.
-- [ ] C5. Tests: `DiscoverViewModelTest` (fake source/repo/importer: success, import failure,
-      duplicate save, empty sources); `CompositeDiscoverSourceTest`.
-- [ ] C6. Update `ARCHITECTURE.md` (directory layout, control/data flow, entry points).
-- [ ] C7. Commit(s) per change.
+- [x] C4. Strings: `discover_empty`, `discover_no_recipes`, `discover_save`, `discover_saved`,
+      `discover_load_failed` + `retry` in `strings.xml` (top bar reuses `nav_discover` —
+      no separate `discover_title`).
+- [x] C5. Tests: `DiscoverViewModelTest` (7 cases: multi-source load, empty sources,
+      all-fail error, partial-fail isolation, save+cover, save failure, duplicate save)
+      + `DiscoverSourcesTest` (5 cases: 4 site fixtures, `fetch()` base-URI + dedupe) —
+      replaces the planned `CompositeDiscoverSourceTest` (class doesn't exist, see C1).
+      Both included in `make test-fast` (Makefile filter extended).
+- [x] C6. Update `ARCHITECTURE.md` (directory layout, key types, control/data flow,
+      entry points, testing notes).
+- [x] C7. Commit(s) per change: `refactor(net)`, `feat(discover)` scrapers,
+      `feat(discover)` UI/VM, `test:` Makefile filter.
 
 ---
 
 ## Definition of done
 
-- [ ] All checkboxes above checked; `./gradlew test` green on JDK ≤ 21 (non-Robolectric subset on JDK 26).
+- [x] All checkboxes above checked; `./gradlew test` green on JDK ≤ 21 (non-Robolectric subset on JDK 26: `make test-fast`, 78 tests green) and `make build` produces a release APK.
 - [ ] Manual smoke: tab switch incl. process-death restore; airplane mode shows saved covers
       from Home; Discover empty state; save flow with a real site once sources are configured.
 - [ ] Cards uniform across Home/Discover: equal cover size, name ≤ 2 lines with ellipsis,
-      tags on a single line.
-- [ ] ARCHITECTURE.md matches reality; PLAN.md reflects final state; no `Co-Authored-By` trailers.
+      tags on a single line (code-level: both grids render the same `RecipeCoverCard`;
+      visual check folded into the manual smoke above — needs a device).
+- [x] ARCHITECTURE.md matches reality; PLAN.md reflects final state; no `Co-Authored-By` trailers.
 
 ## Open items (blocked on user input)
 

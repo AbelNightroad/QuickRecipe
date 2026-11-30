@@ -1,0 +1,40 @@
+# QuickCooking
+
+A Jetpack Compose Android app for managing cooking recipes: add them manually,
+import them from websites, or discover new ones — everything, including cover
+images, stays available offline after saving.
+
+## Features
+
+- **Home** — 2-column recipe grid sorted by name or cuisine; tap for details,
+  long-press to share or delete.
+- **Discover** — first-page recipe listings from four culinary sites (Recipe Tin
+  Eats, Serious Eats, Aaron and Claire, America's Test Kitchen); one tap fetches
+  the full page, parses the recipe (schema.org JSON-LD) and saves it — cover
+  image included — into your collection. A failing site never blanks the others.
+- **Import** — paste a recipe URL into the edit form (Instagram captions or any
+  JSON-LD recipe page).
+- **Offline covers** — every cover is downloaded at save time and read from
+  local storage afterwards, so browsing needs no network (airplane-mode safe).
+- **Themes** — Nord and Catppuccin, with a light/dark toggle, persisted via
+  DataStore.
+- **Backups** — JSON export/import; covers are re-downloaded after an import.
+
+## Build & test
+
+Requires a JDK (bytecode is pinned to JVM 17 for Robolectric compatibility).
+There is no `gradlew` script — invoke the wrapper jar directly:
+
+```sh
+make build      # release APK -> app/build/outputs/apk/release/QuickCook-<sha>.apk
+make test       # full unit suite (Robolectric-backed tests need JDK <= 21)
+make test-fast  # non-Robolectric subset — green on any modern JDK
+make install    # debug build to a connected device
+```
+
+## Documentation
+
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — modules, data/control flow, testing
+  notes, UI and commit conventions.
+- [`PLAN.md`](PLAN.md) — the tracked implementation plan (bottom nav, offline
+  covers, uniform cards, Discover) with completion checkboxes.
