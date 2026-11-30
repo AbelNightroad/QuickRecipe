@@ -36,7 +36,6 @@
     <string name="notes_title">Notes</string>
     <string name="title_label">Title</string>
     <string name="cuisine_label">Cuisine</string>
-    <string name="source_url_label">Source URL (optional)</string>
     <string name="importing">Importing…</string>
     <string name="import_from_url">Import from URL</string>
     <string name="import_url_label">Recipe URL</string>
@@ -49,7 +48,6 @@
     <string name="cover_image_url">Cover image URL</string>
     <string name="image_url_label">Image URL</string>
     <string name="ok">OK</string>
-    <string name="enter_url_to_import">Enter a URL to import from.</string>
     <string name="invalid_recipe">Invalid recipe.</string>
     <string name="failed_to_fetch">Failed to fetch recipe.</string>
     <string name="appearance">Appearance</string>

@@ -163,17 +163,6 @@ fun RecipeScreen(
                 )
 
                 OutlinedTextField(
-                    value = state.sourceUrl,
-                    onValueChange = viewModel::onSourceUrlChange,
-                    label = { Text(stringResource(R.string.source_url_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Button(onClick = viewModel::importFromUrl, enabled = !state.importing) {
-                    Text(if (state.importing) stringResource(R.string.importing) else stringResource(R.string.import_from_url))
-                }
-
-                OutlinedTextField(
                     value = state.ingredientsText,
                     onValueChange = viewModel::onIngredientsChange,
                     label = { Text(stringResource(R.string.ingredients_label)) },

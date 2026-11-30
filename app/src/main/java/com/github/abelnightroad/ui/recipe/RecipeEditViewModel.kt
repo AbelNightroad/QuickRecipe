@@ -4,13 +4,10 @@ import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.abelnightroad.data.image.CoverImageStore
-import com.github.abelnightroad.data.import.ImportException
-import com.github.abelnightroad.data.import.RecipeImporter
 import com.github.abelnightroad.data.repository.RecipeRepository
 import com.github.abelnightroad.domain.Recipe
 import com.github.abelnightroad.domain.toCuisineList
 import com.github.abelnightroad.domain.toTitleCase
-import com.github.abelnightroad.data.net.fetchHtml as httpFetchHtml
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,16 +28,13 @@ data class RecipeEditState(
     val isEditing: Boolean = false,
     val readOnly: Boolean = false,
     val error: String? = null,
-    val importing: Boolean = false,
     val isSaving: Boolean = false,
 )
 
 class RecipeEditViewModel(
     private val application: Application,
     private val repository: RecipeRepository,
-    private val importer: RecipeImporter,
     private val coverStore: CoverImageStore,
-    private val fetchHtml: suspend (String) -> String = { url -> httpFetchHtml(url) },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RecipeEditState())
@@ -92,38 +86,7 @@ class RecipeEditViewModel(
     fun onStepsChange(value: String) = _state.update { it.copy(stepsText = value) }
     fun onCuisineChange(value: String) = _state.update { it.copy(cuisine = value.toTitleCase()) }
     fun onNotesChange(value: String) = _state.update { it.copy(notesText = value) }
-    fun onSourceUrlChange(value: String) = _state.update { it.copy(sourceUrl = value) }
     fun onImageUrlChange(value: String) = _state.update { it.copy(imageUrl = value.ifBlank { null }) }
-
-    fun importFromUrl() {
-        val url = _state.value.sourceUrl
-        if (url.isBlank()) {
-            _state.update { it.copy(error = "Enter a URL to import from.") }
-            return
-        }
-        _state.update { it.copy(importing = true, error = null) }
-        viewModelScope.launch {
-            runCatching {
-                val html = fetchHtml(url)
-                importer.parse(html, url)
-            }.onSuccess { recipe ->
-                _state.update {
-                    it.copy(
-                        importing = false,
-                        title = recipe.title,
-                        ingredientsText = recipe.ingredients.joinToString("\n"),
-                        stepsText = recipe.steps.joinToString("\n"),
-                        cuisine = recipe.cuisine.joinToString(", "),
-                        notesText = recipe.notes,
-                        imageUrl = recipe.imageUrl,
-                    )
-                }
-            }.onFailure { e ->
-                val message = if (e is ImportException) e.message else "Failed to fetch recipe."
-                _state.update { it.copy(importing = false, error = message) }
-            }
-        }
-    }
 
     suspend fun save(): Result<Long> {
         val s = _state.value

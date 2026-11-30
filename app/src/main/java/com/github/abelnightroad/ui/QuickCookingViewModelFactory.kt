@@ -26,7 +26,7 @@ class QuickCookingViewModelFactory(
         SettingsViewModel::class.java ->
             SettingsViewModel(prefs, repository, application.cacheDir, application.coverImageStore)
         RecipeEditViewModel::class.java ->
-            RecipeEditViewModel(application, repository, importer, application.coverImageStore)
+            RecipeEditViewModel(application, repository, application.coverImageStore)
         DiscoverViewModel::class.java ->
             DiscoverViewModel(repository, importer, application.coverImageStore, application.discoverSources)
         else -> throw IllegalArgumentException("Unknown ViewModel: $modelClass")

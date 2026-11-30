@@ -2,7 +2,6 @@ package com.github.abelnightroad.ui.recipe
 
 import android.app.Application
 import com.github.abelnightroad.data.image.FakeCoverImageStore
-import com.github.abelnightroad.data.import.JsonLdRecipeImporter
 import com.github.abelnightroad.data.repository.FakeRecipeRepository
 import com.github.abelnightroad.domain.Recipe
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +27,7 @@ class RecipeEditViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = RecipeEditViewModel(Application(), repository, JsonLdRecipeImporter(), coverStore)
+        vm = RecipeEditViewModel(Application(), repository, coverStore)
     }
 
     @After
@@ -76,31 +75,6 @@ class RecipeEditViewModelTest {
         assertEquals(7L, state.id)
         assertEquals("Pad Thai", state.title)
         assertTrue(state.isEditing)
-    }
-
-    @Test
-    fun `importFromUrl parses recipe and fills the form`() = runTest {
-        val html = """
-            <script type="application/ld+json">
-            {"@type":"Recipe","name":"Sushi","recipeIngredient":["Rice"],"recipeInstructions":["Roll"],"recipeCuisine":"Japanese"}
-            </script>
-        """.trimIndent()
-
-        vm = RecipeEditViewModel(
-            application = Application(),
-            repository = repository,
-            importer = JsonLdRecipeImporter(),
-            coverStore = coverStore,
-            fetchHtml = { html },
-        )
-        vm.onSourceUrlChange("https://example.com/sushi")
-        vm.importFromUrl()
-
-        val state = vm.state.value
-        assertEquals("Sushi", state.title)
-        assertEquals(listOf("Rice"), state.ingredientsText.lines())
-        assertEquals("Japanese", state.cuisine)
-        assertEquals(false, state.importing)
     }
 
     @Test
