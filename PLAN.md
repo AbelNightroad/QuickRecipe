@@ -154,6 +154,83 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
 
 ---
 
+## F. Import sanitation + SVG icon swap — v1.3
+
+Research (2026-05-30 — real fetch of recipetineats.com `kale-pesto-pasta`/
+`mulled-wine` + inspection of the new `svg/` drop):
+
+- **Entities**: Yoast's JSON-LD double-encodes text — the recipe `description`
+  contains literal `&quot;grassiness&quot;`, `&#39;`, `&amp;` inside the JSON string
+  values; `json.parseToJsonElement` keeps them verbatim, so they land in the saved
+  recipe. They occur in `description`/instructions/ingredient text (10 hits on one
+  page: `&#39;`, `&quot;`).
+- **`(, ` artifact**: real ingredient lines from that page —
+  `kale leaves (, torn by hand, about 4 stems (curly kale or Cavolo nero) - Note 1)`,
+  `1 garlic clove (, minced using garlic press)`, `Parmesan (, for serving)` — a
+  stray comma right after `(` in site-authored notes.
+- **Steps spacing**: the details view (`RecipeScreen.kt:138-142`) renders each step
+  as `Text("N. step")` inside `Section`'s plain `Column(Modifier.padding(top =
+  8.dp))` — no vertical arrangement, so steps read as a wall of text. Putting blank
+  lines into `stepsText` would *not* work: the renderer does
+  `lines().filter { it.isNotBlank() }`. Spacing must be on the composables.
+- **SVGs**: `svg/` now holds 7 uniform icons (`001-moon` … `007-import`) +
+  `license.pdf`. Every file: 512×512 viewBox, one
+  `<g transform="translate(0,512) scale(0.1,-0.1)">`, `fill="#000000"`,
+  `stroke="none"`, **no `<style>`/CSS** → a single conversion recipe works for all
+  (the old CSS/transform hand-fixing from the previous plan is obsolete).
+- **License**: `svg/license.pdf` is Flaticon's *Free License (with attribution)*
+  certificate (Freepik Company, S.L.) — requires "designed by {Author's Name} from
+  Flaticon" in a visible spot; for apps, "if it's not possible, the attribution must
+  be placed in the credits or acknowledgements section". The certificate itself is
+  generic and prints no author name.
+
+- [x] F1. **Entity sanitation** in `JsonLdRecipeImporter`: decode every extracted
+      string at the single `asText()` choke point with jsoup
+      `Parser.unescapeEntities(text, inAttribute = true)` — covers name,
+      ingredients, steps, cuisine and every route through `RoutingRecipeImporter`.
+      `InstagramRecipeImporter` untouched (plain-text caption, out of scope).
+- [x] F2. **`(, ` sanitation**: in the same spot, replace the literal `(, ` with
+      `( ` (removes the stray comma, per spec; the following space is kept — flag if
+      you'd rather collapse to `(` too). One shared `sanitize()` doing
+      entity-decode + comma-fix, applied to all extracted strings.
+- [x] F3. **Tests** (`JsonLdRecipeImporterTest`): (a) entities in name/ingredient/
+      step — `&quot;grassiness&quot;`, `Tom &amp; Jerry`, `Nigella&#8217;s` → decoded;
+      (b) the real `(, ` ingredient lines above → comma removed; `make test-fast` green.
+- [x] F4. **Steps spacing**: wrap the numbered step `Text`s in the read-only Steps
+      section (`RecipeScreen.kt:138-142`) in
+      `Column(verticalArrangement = Arrangement.spacedBy(4.dp))` (tune to taste) so
+      every step gets a visible gap — the "line break at the end of each step".
+      Ingredients/notes lists and the editor's `\n` format stay unchanged.
+- [x] F5. **SVG → vector drawables**: convert all 7 to
+      `res/drawable/ic_{moon,sun,discover,home,settings,pencil,import}.xml` with
+      `npx svg2vectordrawable`; if it doesn't bake the group transform, keep it as
+      an Android `<group android:translateY="512" android:scaleX="0.1"
+      android:scaleY="-0.1" android:pivotX="0" android:pivotY="0">` (Android applies
+      scale-about-pivot then translate — same order as the SVG). Square 512 viewBox
+      → no aspect distortion.
+- [x] F6. **Icon swap, sizes untouched**:
+      - `BottomNavBar.kt`: `Octicons.Home16/Globe16/Gear16` →
+        `painterResource(R.drawable.ic_home/ic_discover/ic_settings)`, `size(24.dp)` kept;
+      - `MainScreen.kt` toggle: `Octicons.Moon16/Sun16` → `ic_moon/ic_sun`,
+        `size(22.dp)` kept;
+      - **edit icon**: both `Octicons.Pencil16` sites → `ic_pencil` —
+        `RecipeScreen.kt:72` (bar edit, 22.dp) and `MainScreen.kt:95` (FAB **Manual**
+        leading icon, 18.dp); swapping only one would leave a mismatched pencil;
+      - **import icon**: FAB menu **Import** leading icon
+        (`MainScreen.kt:103`, `Octicons.Link16`, 18.dp) → `ic_import`
+        (from `svg/007-import.svg`).
+      - Default `Icon` tint (contentColor) is preserved — black-fill vectors tint
+        exactly like the Octicons. All remaining Octicons (FAB +, Link, Share,
+        Trash, Book, Bookmark, Image) stay as-is.
+- [x] F7. **Credits**: add a **Credits** section to `README.md`: icons from
+      Flaticon under the Flaticon Free License (with attribution), full certificate
+      at `svg/license.pdf` — plus the author name(s) from your Flaticon download page
+      if you have them (certificate has none; open item below). Rewrite/retire the
+      stale `credits` file (its freeicons.io entries no longer apply).
+- [x] F8. Verification: `make test-fast` + `make build` release APK.
+- [x] F9. Version bump 1.2 → **1.3** (code 3 → 4) + docs (ARCHITECTURE import
+      sanitation + drawable icons, README credits, this section) + commit docs.
+
 ## Definition of done
 
 - [x] All checkboxes above checked; `./gradlew test` green on JDK ≤ 21 (non-Robolectric subset on JDK 26: `make test-fast`, 78 tests green) and `make build` produces a release APK.
@@ -165,6 +242,12 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
 - [x] ARCHITECTURE.md matches reality; PLAN.md reflects final state; no `Co-Authored-By` trailers.
 
 ## Open items (blocked on user input)
+
+- [ ] **Flaticon author name(s)** for the Credits section (F7) — `svg/license.pdf`
+      is the generic Free License certificate and prints no author. If you still have
+      the Flaticon download page, the author names go in README Credits as
+      "designed by {Author} from Flaticon"; otherwise I'll credit "Icons from
+      Flaticon" with a pointer to `svg/license.pdf`.
 
 - [x] ~~**Culinary sites for Discover**~~ — **chosen (user, 2026-05-13)**: scrape the **first
       page only** (newest recipes) of:
