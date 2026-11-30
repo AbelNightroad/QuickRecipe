@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.abelnightroad.QuickCookingApplication
 import com.github.abelnightroad.data.settings.UserPreferences
 import com.github.abelnightroad.ui.discover.DiscoverScreen
+import com.github.abelnightroad.ui.discover.DiscoverViewModel
 import com.github.abelnightroad.ui.main.MainScreen
 import com.github.abelnightroad.ui.main.MainViewModel
 import com.github.abelnightroad.ui.recipe.RecipeEditViewModel
@@ -47,7 +48,8 @@ fun QuickCookingApp(application: QuickCookingApplication) {
             }
 
             Screen.Discover -> {
-                DiscoverScreen(bottomBar = bottomBar)
+                val viewModel = viewModel<DiscoverViewModel>(factory = application.viewModelFactory)
+                DiscoverScreen(viewModel = viewModel, bottomBar = bottomBar)
             }
 
             Screen.Settings -> {

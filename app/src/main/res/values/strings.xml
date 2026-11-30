@@ -9,6 +9,12 @@
     <string name="nav_home">Home</string>
     <string name="nav_discover">Discover</string>
     <string name="discover_empty">No sources configured yet.</string>
+    <string name="discover_no_recipes">No recipes found.</string>
+    <string name="discover_save">Save to collection</string>
+    <string name="discover_saved">Saved to collection</string>
+    <string name="discover_load_failed">Couldn\'t load recipes.</string>
+    <string name="retry">Retry</string>
+    <string name="loading">Loading…</string>
     <string name="add_recipe">Add recipe</string>
     <string name="empty_recipes">No recipes yet. Tap + to add one.</string>
     <string name="share_recipe">Share recipe</string>

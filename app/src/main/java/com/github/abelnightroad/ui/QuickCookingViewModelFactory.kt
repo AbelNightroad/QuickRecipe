@@ -6,6 +6,7 @@ import com.github.abelnightroad.QuickCookingApplication
 import com.github.abelnightroad.data.import.RecipeImporter
 import com.github.abelnightroad.data.repository.RecipeRepository
 import com.github.abelnightroad.data.settings.UserPreferencesRepository
+import com.github.abelnightroad.ui.discover.DiscoverViewModel
 import com.github.abelnightroad.ui.main.MainViewModel
 import com.github.abelnightroad.ui.recipe.RecipeEditViewModel
 import com.github.abelnightroad.ui.settings.SettingsViewModel
@@ -25,6 +26,8 @@ class QuickCookingViewModelFactory(
             SettingsViewModel(prefs, repository, application.cacheDir, application.coverImageStore)
         RecipeEditViewModel::class.java ->
             RecipeEditViewModel(application, repository, importer, application.coverImageStore)
+        DiscoverViewModel::class.java ->
+            DiscoverViewModel(repository, importer, application.coverImageStore, application.discoverSources)
         else -> throw IllegalArgumentException("Unknown ViewModel: $modelClass")
     } as T
 }

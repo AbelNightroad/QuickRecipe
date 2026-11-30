@@ -99,7 +99,10 @@ fun MainScreen(
                 items(recipes, key = { it.id }) { recipe ->
                     Box {
                         RecipeCoverCard(
-                            recipe = recipe,
+                            title = recipe.title,
+                            imageUrl = recipe.imageUrl,
+                            localCoverPath = recipe.localCoverPath,
+                            cuisine = recipe.cuisine,
                             onClick = { onEditRecipe(recipe) },
                             onLongClick = { menuRecipe = recipe },
                         )

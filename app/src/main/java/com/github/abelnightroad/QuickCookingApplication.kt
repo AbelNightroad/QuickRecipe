@@ -8,6 +8,11 @@ import com.github.abelnightroad.data.import.JsonLdRecipeImporter
 import com.github.abelnightroad.data.import.RecipeImporter
 import com.github.abelnightroad.data.import.RoutingRecipeImporter
 import com.github.abelnightroad.data.import.isInstagramUrl
+import com.github.abelnightroad.data.discover.AaronAndClaireSource
+import com.github.abelnightroad.data.discover.AmericasTestKitchenSource
+import com.github.abelnightroad.data.discover.DiscoverSource
+import com.github.abelnightroad.data.discover.RecipeTinEatsSource
+import com.github.abelnightroad.data.discover.SeriousEatsSource
 import com.github.abelnightroad.data.image.CoverImageStore
 import com.github.abelnightroad.data.image.FileCoverImageStore
 import com.github.abelnightroad.data.repository.RecipeRepository
@@ -24,6 +29,15 @@ class QuickCookingApplication : Application() {
 
     val coverImageStore: CoverImageStore by lazy {
         FileCoverImageStore(File(filesDir, "covers"))
+    }
+
+    val discoverSources: List<DiscoverSource> by lazy {
+        listOf(
+            RecipeTinEatsSource(),
+            SeriousEatsSource(),
+            AaronAndClaireSource(),
+            AmericasTestKitchenSource(),
+        )
     }
 
     val userPreferencesRepository: UserPreferencesRepository by lazy {

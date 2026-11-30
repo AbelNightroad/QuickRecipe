@@ -10,15 +10,12 @@ import com.github.abelnightroad.data.repository.RecipeRepository
 import com.github.abelnightroad.domain.Recipe
 import com.github.abelnightroad.domain.toCuisineList
 import com.github.abelnightroad.domain.toTitleCase
-import kotlinx.coroutines.Dispatchers
+import com.github.abelnightroad.data.net.fetchHtml as httpFetchHtml
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 
 data class RecipeEditState(
     val id: Long = 0,
@@ -43,9 +40,7 @@ class RecipeEditViewModel(
     private val repository: RecipeRepository,
     private val importer: RecipeImporter,
     private val coverStore: CoverImageStore,
-    private val fetchHtml: suspend (String) -> String = { url ->
-        withContext(Dispatchers.IO) { fetchWithTimeout(url) }
-    },
+    private val fetchHtml: suspend (String) -> String = { url -> httpFetchHtml(url) },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RecipeEditState())
@@ -177,16 +172,5 @@ class RecipeEditViewModel(
         viewModelScope.launch {
             if (save().isSuccess) onSaved()
         }
-    }
-}
-
-private fun fetchWithTimeout(url: String, timeoutMs: Int = 15_000): String {
-    val connection = URL(url).openConnection() as HttpURLConnection
-    connection.connectTimeout = timeoutMs
-    connection.readTimeout = timeoutMs
-    try {
-        return connection.inputStream.bufferedReader().use { it.readText() }
-    } finally {
-        connection.disconnect()
     }
 }

@@ -26,7 +26,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.github.abelnightroad.domain.Recipe
 import coil3.compose.AsyncImage
 import compose.icons.Octicons
 import compose.icons.octicons.Book16
@@ -35,14 +34,17 @@ private val COVER_SIZE = 160.dp
 
 @Composable
 internal fun RecipeCoverCard(
-    recipe: Recipe,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    title: String,
+    imageUrl: String?,
+    localCoverPath: String? = null,
+    cuisine: List<String> = emptyList(),
+    onClick: () -> Unit = {},
+    onLongClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Card(
         modifier = modifier.fillMaxWidth()
-            .pointerInput(recipe.id) {
+            .pointerInput(title) {
                 detectTapGestures(
                     onTap = { onClick() },
                     onLongPress = { onLongClick() },
@@ -50,7 +52,7 @@ internal fun RecipeCoverCard(
             },
     ) {
         Column {
-            val model = coverModel(recipe.localCoverPath, recipe.imageUrl)
+            val model = coverModel(localCoverPath, imageUrl)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -61,7 +63,7 @@ internal fun RecipeCoverCard(
                 if (model != null) {
                     AsyncImage(
                         model = model,
-                        contentDescription = recipe.title,
+                        contentDescription = title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -76,19 +78,19 @@ internal fun RecipeCoverCard(
             }
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
-                    recipe.title,
+                    title,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (recipe.cuisine.isNotEmpty()) {
+                if (cuisine.isNotEmpty()) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
                             .padding(top = 4.dp)
                             .horizontalScroll(rememberScrollState()),
                     ) {
-                        recipe.cuisine.forEach { tag ->
+                        cuisine.forEach { tag ->
                             SuggestionChip(
                                 onClick = { },
                                 label = { Text(tag) },
