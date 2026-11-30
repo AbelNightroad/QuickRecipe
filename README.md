@@ -14,7 +14,7 @@ images, stays available offline after saving.
   Eats, Serious Eats, Aaron and Claire, America's Test Kitchen); one tap fetches
   the full page, parses the recipe (schema.org JSON-LD) and saves it — cover
   image included — into your collection. A failing site never blanks the others.
-- **Import** — paste a recipe URL into the edit form (Instagram captions or any
+- **Import** — paste a recipe URL (FAB → **Import**; Instagram captions or any
   JSON-LD recipe page).
 - **Offline covers** — every cover is downloaded at save time and read from
   local storage afterwards, so browsing needs no network (airplane-mode safe).
@@ -40,3 +40,9 @@ make install    # debug build to a connected device
   notes, UI and commit conventions.
 - [`PLAN.md`](PLAN.md) — the tracked implementation plan (bottom nav, offline
   covers, uniform cards, Discover) with completion checkboxes.
+
+## Credits
+
+App icons (Home, Discover, Settings, light/dark toggle, edit and import) are from
+[Flaticon](https://www.flaticon.com/) and used under the Flaticon Free License
+(attribution required) — see the certificate in [`svg/license.pdf`](svg/license.pdf).
