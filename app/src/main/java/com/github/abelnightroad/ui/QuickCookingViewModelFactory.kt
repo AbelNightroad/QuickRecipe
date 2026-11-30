@@ -21,7 +21,8 @@ class QuickCookingViewModelFactory(
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when (modelClass) {
-        MainViewModel::class.java -> MainViewModel(repository, prefs, application.coverImageStore)
+        MainViewModel::class.java ->
+            MainViewModel(repository, prefs, application.coverImageStore, importer)
         SettingsViewModel::class.java ->
             SettingsViewModel(prefs, repository, application.cacheDir, application.coverImageStore)
         RecipeEditViewModel::class.java ->

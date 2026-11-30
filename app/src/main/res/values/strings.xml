@@ -16,6 +16,8 @@
     <string name="retry">Retry</string>
     <string name="loading">Loading…</string>
     <string name="add_recipe">Add recipe</string>
+    <string name="fab_manual">Manual</string>
+    <string name="fab_import">Import</string>
     <string name="empty_recipes">No recipes yet. Tap + to add one.</string>
     <string name="share_recipe">Share recipe</string>
     <string name="share">Share</string>
@@ -37,6 +39,8 @@
     <string name="source_url_label">Source URL (optional)</string>
     <string name="importing">Importing…</string>
     <string name="import_from_url">Import from URL</string>
+    <string name="import_url_label">Recipe URL</string>
+    <string name="already_imported">This recipe is already in your collection.</string>
     <string name="ingredients_label">Ingredients (one per line)</string>
     <string name="steps_label">Steps (one per line)</string>
     <string name="notes_label">Notes (optional)</string>
