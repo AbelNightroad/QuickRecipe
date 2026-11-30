@@ -231,6 +231,72 @@ Research (2026-05-30 — real fetch of recipetineats.com `kale-pesto-pasta`/
 - [x] F9. Version bump 1.2 → **1.3** (code 3 → 4) + docs (ARCHITECTURE import
       sanitation + drawable icons, README credits, this section) + commit docs.
 
+## G. Auto-update from GitHub releases — v1.4
+
+Research (2026-05-30):
+
+- **Current version** is available twice without BuildConfig: `R.string.app_version`
+  (resValue `appVersionName` = "1.3") and `PackageInfo.longVersionCode` (4) via
+  `PackageManager` — both usable for comparison.
+- **GitHub API**: `GET https://api.github.com/repos/{owner}/{repo}/releases/latest`
+  (no auth; 60 req/h per IP — fine for one call per app start). Relevant fields:
+  `tag_name` (e.g. `v1.4`), `assets[].browser_download_url` (the APK link),
+  `body` (release notes). Parse with kotlinx-serialization (already a dependency,
+  `ignoreUnknownKeys` pattern exists in `BackupSerializer`).
+- **Install**: download APK → `cacheDir/updates/*.apk` → `Intent.ACTION_VIEW` with
+  `FileProvider` URI + `type = "application/vnd.android.package-archive"` +
+  `FLAG_GRANT_READ_URI_PERMISSION`; the system then shows the unknown-sources
+  consent. Requires `android.permission.REQUEST_INSTALL_PACKAGES` (not yet in the
+  manifest).
+- **Gap found**: the existing `FileProvider` declaration has **no
+  `res/xml/file_paths.xml`** meta-data — `getUriForFile` would throw without it, so
+  the update work must add paths config (`<cache-path name="updates"
+  path="updates/"/>`, and `<cache-path name="backups" path="backups/"/>` for the
+  existing export flow — verify export on device too).
+- **Network**: follow `fetchHtml` style (HttpURLConnection, explicit timeouts,
+  background `viewModelScope`); update check failure must be **silent** (log only) —
+  never block or nag on network errors.
+
+- [x] G1. **Repo/release/trigger decided** — `AbelNightroad/QuickRecipe`, tags
+      `v1.4` + APK asset, startup check throttled to once per 15 days + manual
+      check button in About (see Open items for the resolution).
+- [ ] G2. **`data/update/UpdateChecker.kt`**: `check(currentVersionName): UpdateCheckResult`
+      — fetches `https://api.github.com/repos/AbelNightroad/QuickRecipe/releases/latest`,
+      parses `tag_name` + first `*.apk` asset URL,
+      strips an optional leading `v`, compares version components
+      (`1.3` < `1.4` < `1.10` — numeric per segment, not string compare). Sealed
+      result: `UpToDate` / `UpdateAvailable(version, apkUrl, notes)` / `Failed`
+      (network/HTTP/parse — silent). Injectable `fetch: (String) -> String` for
+      tests, same pattern as `HtmlListingSource`/`MainViewModel`.
+- [ ] G3. **`UpdateViewModel`** + factory wiring: holds sealed UI state
+      (`Idle`/`Checking`/`Available(...)`/`Downloading`/`Dismissed`);
+      `checkForUpdates(force: Boolean)` — startup path passes `force = false` and
+      runs only when the persisted `lastUpdateCheck` date (DataStore, via
+      `UserPreferencesRepository`) is ≥ 15 days old; the About button passes
+      `force = true`. `downloadAndInstall()` streams the APK to
+      `cacheDir/updates/quickcook-<version>.apk` then fires the install intent
+      (context injected or passed in), `dismiss()` just closes the dialog.
+- [ ] G4. **Manifest + FileProvider**: add `REQUEST_INSTALL_PACKAGES` permission;
+      add `res/xml/file_paths.xml` + `<meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+      android:resource="@xml/file_paths"/>` on the provider (cache paths for
+      updates + backups).
+- [ ] G5. **Modal dialog UI** at `QuickCookingApp` level (above whatever screen is
+      open): `AlertDialog` — title "Update available", text = latest version +
+      optional release notes, **Yes** → `downloadAndInstall()` (dialog switches to a
+      downloading state), **No** → `dismiss()` only (state → `Dismissed`, no
+      re-prompt this process). Strings in `strings.xml`.
+- [ ] G5b. **Manual check button** in the Settings About card, just **before** the
+      version line: triggers `checkForUpdates(force = true)`; while checking show
+      progress, and if no update exists show a transient "You're up to date" Toast.
+      Manual check ignores the 15-day throttle but updates `lastUpdateCheck`.
+- [ ] G6. **Tests**: `UpdateCheckerTest` (tag parsing, `v` prefix, numeric segment
+      compare incl. `1.10` > `1.9`, missing-APK-asset, HTTP failure → `Failed`) with
+      fixture JSON; `UpdateViewModelTest` (check → available → dismiss / download
+      states). `make test-fast` green.
+- [ ] G7. Verification: `make test-fast` + `make build` release APK.
+- [ ] G8. Version bump 1.3 → **1.4** (code 4 → 5) + docs (ARCHITECTURE new
+      section, README feature bullet, this section) + commit docs.
+
 ## Definition of done
 
 - [x] All checkboxes above checked; `./gradlew test` green on JDK ≤ 21 (non-Robolectric subset on JDK 26: `make test-fast`, 78 tests green) and `make build` produces a release APK.
@@ -242,6 +308,14 @@ Research (2026-05-30 — real fetch of recipetineats.com `kale-pesto-pasta`/
 - [x] ARCHITECTURE.md matches reality; PLAN.md reflects final state; no `Co-Authored-By` trailers.
 
 ## Open items (blocked on user input)
+
+- [x] ~~**Auto-update coordinates (G1)**~~ — **resolved (user, 2026-05-30)**:
+  1. Repo: `AbelNightroad/QuickRecipe` (remote `quick_cooking` already configured).
+  2. Release tags `v1.4` style, APK shipped in the release `assets`.
+  3. Trigger: startup check **at most once every 15 days** (persist last-check date)
+     + a manual "Check for updates" button in the Settings **About** card, placed
+     just before the version line. Manual check always runs, regardless of the
+     15-day throttle.
 
 - [x] ~~**Flaticon author name(s)** for the Credits section (F7)~~ — **resolved**:
       per-icon author links now live in `svg/credits` (moved there by the user) and
