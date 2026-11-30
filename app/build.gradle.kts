@@ -13,6 +13,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Bump with every feature/fix batch (see ARCHITECTURE.md commit conventions).
+val appVersionCode = 2
+val appVersionName = "1.1"
+
 android {
     namespace = "com.github.abelnightroad"
     compileSdk = 36
@@ -31,8 +35,10 @@ android {
         applicationId = "com.github.abelnightroad"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+        // Exposed to the UI as R.string.app_version (About card) — single source of truth.
+        resValue("string", "app_version", appVersionName)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -54,6 +60,7 @@ android {
 
     buildFeatures {
         compose = true
+        resValues = true
     }
 
     packaging {

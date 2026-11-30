@@ -55,7 +55,7 @@
     <string name="import_backup">Import</string>
     <string name="about_description">QuickCooking — a recipe manager for saving, importing, and organizing your favorite dishes.</string>
     <string name="about_import_hint">Import recipes from recipe websites or Instagram reels, sort by name or cuisine, and export everything as a JSON backup.</string>
-    <string name="version">Version 1.0</string>
+    <string name="version">Version %1$s</string>
     <string name="theme_label">Theme</string>
     <string name="import_success">Backup imported.</string>
     <string name="import_failed">Import failed.</string>

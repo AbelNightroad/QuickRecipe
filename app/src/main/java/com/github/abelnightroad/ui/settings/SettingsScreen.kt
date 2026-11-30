@@ -142,7 +142,7 @@ fun SettingsScreen(
                     Text(stringResource(R.string.about), style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.about_description))
                     Text(stringResource(R.string.about_import_hint))
-                    Text(stringResource(R.string.version), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.version, stringResource(R.string.app_version)), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
             }
         }
