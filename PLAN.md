@@ -1,7 +1,7 @@
 # PLAN — Bottom Nav, Offline Covers, Discover
 
 Research-based implementation plan. Check boxes as tasks complete: `[ ]` pending, `[x]` done.
-Order matters: A → D → B → C (Discover reuses the cover store from B and the shared card from D).
+Order matters: A → D → B → C (Discover reuses the cover store from B and the shared card from D); E is a later post-v1.1 adjustment.
 
 ## Research findings (2026-05-13)
 
@@ -130,6 +130,27 @@ Order matters: A → D → B → C (Discover reuses the cover store from B and t
       entry points, testing notes).
 - [x] C7. Commit(s) per change: `refactor(net)`, `feat(discover)` scrapers,
       `feat(discover)` UI/VM, `test:` Makefile filter.
+
+## E. Post-v1.1 UI adjustments (shorter nav bar, FAB menu) — v1.2
+
+- [x] E1. Bottom bar height: content 80dp → 64dp via
+      `NavigationBar(modifier = Modifier.navigationBarsPadding().height(64.dp), windowInsets = WindowInsets(0.dp))`
+      — insets stay outside the fixed height, so 3-button nav never clips.
+- [x] E2. FAB → 2-option `DropdownMenu`: **Manual** (`Pencil16` → existing blank
+      New Recipe screen) and **Import** (`Link16` → modal dialog).
+- [x] E3. Import dialog: URL field (`KeyboardType.Uri`), confirm disabled while
+      blank / already imported / running; `MainViewModel.importFromUrl` with sealed
+      `ImportState` (Idle/Running/Failed/Done) = fetch → `RoutingRecipeImporter` →
+      cover download → insert; error inline, dialog closes on success.
+- [x] E4. Removed the editor's inline import: source-URL field + button,
+      `importFromUrl`/`onSourceUrlChange`/`importing` state and its deps
+      (`importer`, `fetchHtml`) from `RecipeEditViewModel`; dead strings
+      `source_url_label` + `enter_url_to_import` dropped (source still shows in
+      read-only details and round-trips on save).
+- [x] E5. Tests: `MainViewModelTest` +3 (import success/failure/consume),
+      `RecipeEditViewModelTest` updated (constructor, removed import test) —
+      `make test-fast` green; `make build` release APK OK.
+- [x] E6. Version 1.2 (code 3) + docs (ARCHITECTURE/README/PLAN) updated.
 
 ---
 

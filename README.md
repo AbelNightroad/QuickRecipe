@@ -7,7 +7,9 @@ images, stays available offline after saving.
 ## Features
 
 - **Home** — 2-column recipe grid sorted by name or cuisine; tap for details,
-  long-press to share or delete.
+  long-press to share or delete. The + button opens a menu: **Manual** entry, or
+  **Import** by pasting a recipe URL into a dialog — parsed, cover downloaded
+  and saved straight to your collection.
 - **Discover** — first-page recipe listings from four culinary sites (Recipe Tin
   Eats, Serious Eats, Aaron and Claire, America's Test Kitchen); one tap fetches
   the full page, parses the recipe (schema.org JSON-LD) and saves it — cover
