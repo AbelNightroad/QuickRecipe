@@ -225,8 +225,8 @@ Research (2026-05-30 — real fetch of recipetineats.com `kale-pesto-pasta`/
 - [x] F7. **Credits**: add a **Credits** section to `README.md`: icons from
       Flaticon under the Flaticon Free License (with attribution), full certificate
       at `svg/license.pdf` — plus the author name(s) from your Flaticon download page
-      if you have them (certificate has none; open item below). Rewrite/retire the
-      stale `credits` file (its freeicons.io entries no longer apply).
+      if you have them (certificate has none). The `credits` file moved to
+      `svg/credits` with per-icon Flaticon author links.
 - [x] F8. Verification: `make test-fast` + `make build` release APK.
 - [x] F9. Version bump 1.2 → **1.3** (code 3 → 4) + docs (ARCHITECTURE import
       sanitation + drawable icons, README credits, this section) + commit docs.
@@ -243,11 +243,9 @@ Research (2026-05-30 — real fetch of recipetineats.com `kale-pesto-pasta`/
 
 ## Open items (blocked on user input)
 
-- [ ] **Flaticon author name(s)** for the Credits section (F7) — `svg/license.pdf`
-      is the generic Free License certificate and prints no author. If you still have
-      the Flaticon download page, the author names go in README Credits as
-      "designed by {Author} from Flaticon"; otherwise I'll credit "Icons from
-      Flaticon" with a pointer to `svg/license.pdf`.
+- [x] ~~**Flaticon author name(s)** for the Credits section (F7)~~ — **resolved**:
+      per-icon author links now live in `svg/credits` (moved there by the user) and
+      are listed in README Credits; certificate in `svg/license.pdf`.
 
 - [x] ~~**Culinary sites for Discover**~~ — **chosen (user, 2026-05-13)**: scrape the **first
       page only** (newest recipes) of:

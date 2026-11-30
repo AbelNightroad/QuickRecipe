@@ -45,4 +45,13 @@ make install    # debug build to a connected device
 
 App icons (Home, Discover, Settings, light/dark toggle, edit and import) are from
 [Flaticon](https://www.flaticon.com/) and used under the Flaticon Free License
-(attribution required) — see the certificate in [`svg/license.pdf`](svg/license.pdf).
+(attribution required) — see the certificate in [`svg/license.pdf`](svg/license.pdf)
+and the per-icon author links in [`svg/credits`](svg/credits):
+
+- Home — [Dave Gandy](https://www.flaticon.com/free-icons/home)
+- Discover — [kerismaker](https://www.flaticon.com/free-icons/discover)
+- Settings (gears) — [sonnycandra](https://www.flaticon.com/free-icons/gears)
+- Light toggle (sunny) — [Erix](https://www.flaticon.com/free-icons/sunny)
+- Dark toggle (crescent) — [Icongeek26](https://www.flaticon.com/free-icons/crescent)
+- Edit — [Arkinasi](https://www.flaticon.com/free-icons/edit-text)
+- Import — [Afian Rochmah Afif](https://www.flaticon.com/free-icons/import)
