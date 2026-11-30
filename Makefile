@@ -12,10 +12,12 @@ build apk: clean
 test:
 	$(GRADLE) :app:testDebugUnitTest
 
-# Non-Robolectric unit tests (domain, backup, importer, view models).
+# Non-Robolectric unit tests (domain, backup, importer, image, discover, view models).
 test-fast:
 	$(GRADLE) :app:testDebugUnitTest \
 		--tests "com.github.abelnightroad.data.backup.*" \
+		--tests "com.github.abelnightroad.data.discover.*" \
+		--tests "com.github.abelnightroad.data.image.*" \
 		--tests "com.github.abelnightroad.data.import.*" \
 		--tests "com.github.abelnightroad.domain.*" \
 		--tests "com.github.abelnightroad.theme.*" \
