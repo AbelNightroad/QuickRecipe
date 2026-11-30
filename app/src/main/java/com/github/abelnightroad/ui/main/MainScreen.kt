@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -73,7 +74,7 @@ fun MainScreen(
                     SortToggle(sortKey, viewModel::setSortKey)
                     IconButton(onClick = viewModel::toggleDarkMode) {
                         Icon(
-                            if (prefs.isDarkMode) Octicons.Moon16 else Octicons.Sun16,
+                            painterResource(if (prefs.isDarkMode) R.drawable.ic_moon else R.drawable.ic_sun),
                             contentDescription = stringResource(
                                 if (prefs.isDarkMode) R.string.dark_mode_on else R.string.dark_mode_off,
                             ),
@@ -92,7 +93,7 @@ fun MainScreen(
                 DropdownMenu(expanded = fabMenu, onDismissRequest = { fabMenu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.fab_manual)) },
-                        leadingIcon = { Icon(Octicons.Pencil16, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_pencil), contentDescription = null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             fabMenu = false
                             onAddRecipe()
@@ -100,7 +101,7 @@ fun MainScreen(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.fab_import)) },
-                        leadingIcon = { Icon(Octicons.Link16, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_import), contentDescription = null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             fabMenu = false
                             showImportDialog = true

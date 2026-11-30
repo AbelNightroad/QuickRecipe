@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -69,7 +70,7 @@ fun RecipeScreen(
                 actions = {
                     if (state.readOnly) {
                         IconButton(onClick = viewModel::startEditing) {
-                            Icon(Octicons.Pencil16, contentDescription = "Edit", modifier = Modifier.size(22.dp))
+                            Icon(painterResource(R.drawable.ic_pencil), contentDescription = "Edit", modifier = Modifier.size(22.dp))
                         }
                     } else {
                         IconButton(onClick = { viewModel.saveAndThen { onSaved() } }) {
