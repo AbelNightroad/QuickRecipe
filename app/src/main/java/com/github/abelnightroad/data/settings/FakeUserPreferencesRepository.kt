@@ -18,4 +18,8 @@ class FakeUserPreferencesRepository(
     override suspend fun setDarkMode(enabled: Boolean) {
         store.value = store.value.copy(isDarkMode = enabled)
     }
+
+    override suspend fun recordUpdateCheck(time: Long) {
+        store.value = store.value.copy(lastUpdateCheck = time)
+    }
 }

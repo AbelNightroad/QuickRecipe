@@ -19,6 +19,7 @@ test-fast:
 		--tests "com.github.abelnightroad.data.discover.*" \
 		--tests "com.github.abelnightroad.data.image.*" \
 		--tests "com.github.abelnightroad.data.import.*" \
+		--tests "com.github.abelnightroad.data.update.*" \
 		--tests "com.github.abelnightroad.domain.*" \
 		--tests "com.github.abelnightroad.theme.*" \
 		--tests "com.github.abelnightroad.ui.*"
