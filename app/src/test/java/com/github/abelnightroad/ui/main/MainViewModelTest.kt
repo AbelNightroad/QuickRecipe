@@ -2,6 +2,7 @@ package com.github.abelnightroad.ui.main
 
 import com.github.abelnightroad.data.db.SortKey
 import com.github.abelnightroad.data.image.FakeCoverImageStore
+import com.github.abelnightroad.data.import.InstagramRecipeImporter
 import com.github.abelnightroad.data.import.JsonLdRecipeImporter
 import com.github.abelnightroad.data.repository.FakeRecipeRepository
 import com.github.abelnightroad.data.settings.FakeUserPreferencesRepository
@@ -104,6 +105,28 @@ class MainViewModelTest {
         assertEquals("Mapo Tofu", stored.title)
         assertEquals("https://example.com/mapo", stored.sourceUrl)
         assertEquals(listOf("https://example.com/mapo.jpg"), coverStore.savedUrls)
+        assertEquals("/fake/covers/1.img", stored.localCoverPath)
+        assertEquals(ImportState.Done, vm.importState.value)
+    }
+
+    @Test
+    fun `importFromUrl falls back to the embed cover for instagram reels`() = runTest {
+        val reelHtml = """<html><head>
+            <meta property="og:title" content="chef_lee on Instagram" />
+            <script type="application/ld+json">{"username":"chef_lee","caption":"Tofu stir fry\nTofu\nMethod:\nFry"}</script>
+            </head><body></body></html>""".trimIndent()
+        val embedHtml = """<html><body>
+            <img class="EmbeddedMediaImage" src="https://scontent.example.com/frame.jpg" />
+            </body></html>""".trimIndent()
+        vm = MainViewModel(repository, prefs, coverStore, InstagramRecipeImporter()) { url ->
+            if (url.endsWith("/embed/")) embedHtml else reelHtml
+        }
+
+        vm.importFromUrl("https://www.instagram.com/reel/abc/")
+
+        val stored = repository.current().single()
+        assertEquals("Tofu stir fry", stored.title)
+        assertEquals(listOf("https://scontent.example.com/frame.jpg"), coverStore.savedUrls)
         assertEquals("/fake/covers/1.img", stored.localCoverPath)
         assertEquals(ImportState.Done, vm.importState.value)
     }

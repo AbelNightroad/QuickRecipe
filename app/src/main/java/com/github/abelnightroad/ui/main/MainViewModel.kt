@@ -10,6 +10,8 @@ import com.github.abelnightroad.data.repository.RecipeRepository
 import com.github.abelnightroad.data.settings.UserPreferences
 import com.github.abelnightroad.data.settings.UserPreferencesRepository
 import com.github.abelnightroad.domain.Recipe
+import com.github.abelnightroad.data.import.extractEmbedCover
+import com.github.abelnightroad.data.import.isInstagramUrl
 import com.github.abelnightroad.data.net.fetchHtml as httpFetchHtml
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,7 +76,17 @@ class MainViewModel(
         viewModelScope.launch {
             runCatching {
                 val recipe = importer.parse(fetchHtml(trimmed), trimmed)
-                val localCoverPath = recipe.imageUrl?.let { coverStore.save(it) }
+                val localCoverPath = runCatching {
+                    val coverUrl = recipe.imageUrl ?: runCatching {
+                        if (isInstagramUrl(trimmed)) {
+                            val embedUrl = trimmed.substringBefore('?').trimEnd('/') + "/embed/"
+                            extractEmbedCover(fetchHtml(embedUrl))
+                        } else {
+                            null
+                        }
+                    }.getOrNull()
+                    coverUrl?.let { coverStore.save(it) }
+                }.getOrNull()
                 repository.insert(recipe.copy(localCoverPath = localCoverPath)).getOrThrow()
             }.fold(
                 onSuccess = { _importState.value = ImportState.Done },
