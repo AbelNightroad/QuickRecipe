@@ -2,7 +2,6 @@ package com.github.abelnightroad.data.import
 
 import com.github.abelnightroad.domain.Recipe
 import com.github.abelnightroad.domain.toCuisineList
-import com.github.abelnightroad.domain.toTitleCase
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
@@ -13,13 +12,14 @@ import org.jsoup.nodes.Document
  * pulls the post caption (preferring the embedded JSON, falling back to
  * `og:description`) and derives a title plus ingredient/step lists. Captions are
  * formatted very differently between accounts, so extraction is heuristic:
- *  - title = first caption line (trimmed of any leading emoji/decorations)
- *  - if the caption contains a section header (a line ending in ':' or a known
- *    heading such as "Filling", "For Cooking", "Toppings"), the block before the
- *    first header is ingredients and everything after is steps (pure header lines
- *    are dropped, but a header with trailing text keeps that text)
- *  - otherwise lines that look like ingredient lines (start with a quantity/measure
- *    or a digit) become ingredients, the rest become steps
+ *  - title = first caption line, unless it is a known section header
+ *  - headers are classified as ingredient sections ("Ingredients", "Filling", …),
+ *    step sections ("Method", "Instructions", …) or generic labels (line ends `:`)
+ *  - with a step header: the description (lines before the first header) becomes
+ *    notes, ingredients run from the first header to the step header, steps follow it
+ *  - with ingredient headers only: a description block becomes notes and the rest is
+ *    split at the first step-like line; otherwise the legacy split applies
+ *  - hashtag / "follow @" / punctuation-only lines are dropped from steps and notes
  * If no usable content is found, it reports that no recipe was found.
  */
 class InstagramRecipeImporter : RecipeImporter {
@@ -31,7 +31,7 @@ class InstagramRecipeImporter : RecipeImporter {
             ?: throw ImportException("No recipe found in this Instagram reel.")
 
         val (title, body) = splitTitle(caption)
-        val (ingredients, steps) = splitRecipe(body)
+        val split = splitRecipe(body)
             ?: throw ImportException("No recipe found in this Instagram reel.")
 
         val recipeTitle = if (title.isNotBlank()) title
@@ -39,9 +39,11 @@ class InstagramRecipeImporter : RecipeImporter {
         val cuisine = extractCuisine(doc).toCuisineList()
         Recipe(
             title = recipeTitle,
-            ingredients = ingredients,
-            steps = steps,
+            ingredients = split.ingredients,
+            steps = split.steps,
             cuisine = cuisine,
+            notes = split.notes,
+            imageUrl = extractCover(doc),
             sourceUrl = sourceUrl,
         )
     }.getOrElse { e ->
@@ -77,6 +79,10 @@ class InstagramRecipeImporter : RecipeImporter {
         return caption.takeIf { it.isNotBlank() }
     }
 
+    private fun extractCover(doc: Document): String? =
+        doc.selectFirst("meta[property=og:image]")
+            ?.attr("content")?.trim()?.takeIf { it.isNotBlank() }
+
     private fun String.unescapeJson(): String =
         replace("\\n", "\n").replace("\\r", "\n").replace("\\t", " ")
             .replace("\\\"", "\"").replace("\\\\", "\\").trim()
@@ -85,18 +91,66 @@ class InstagramRecipeImporter : RecipeImporter {
         val lines = caption.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList()
         if (lines.isEmpty()) return "" to ""
         val first = lines.first()
-        return if (isHeader(first)) "" to caption else first to lines.drop(1).joinToString("\n")
+        val kind = headerKind(first)
+        return if (kind == Hdr.STEP || kind == Hdr.ING) {
+            "" to caption
+        } else {
+            first.removeSuffix(":").trim() to lines.drop(1).joinToString("\n")
+        }
     }
 
-    private fun splitRecipe(body: String): Pair<List<String>, List<String>>? {
+    private fun splitRecipe(body: String): Split? {
         val lines = body.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList()
         if (lines.isEmpty()) return null
 
+        val kinds = lines.map { headerKind(it) }
+        val stepIdx = kinds.indexOf(Hdr.STEP)
+        if (stepIdx >= 0) return splitAtStepHeader(lines, kinds, stepIdx)
+        if (Hdr.ING in kinds) return splitAtIngredientHeader(lines)
+        return legacySplit(lines)
+    }
+
+    /** Description before the first header → notes, ingredients up to the step header, steps after it. */
+    private fun splitAtStepHeader(lines: List<String>, kinds: List<Hdr?>, stepIdx: Int): Split? {
+        val firstHeader = kinds.indexOfFirst { it != null }
+        val notes: List<String>
+        val ingredients: List<String>
+        if (firstHeader in 0 until stepIdx) {
+            notes = junkFilter(lines.subList(0, firstHeader))
+            ingredients = ingredientRegion(lines.subList(firstHeader + 1, stepIdx))
+        } else {
+            notes = emptyList()
+            ingredients = ingredientRegion(lines.subList(0, stepIdx))
+        }
+        val steps = stepLines(lines.subList(stepIdx + 1, lines.size))
+        if (ingredients.isEmpty() || steps.isEmpty()) return null
+        return Split(ingredients, steps, notes.joinToString("\n"))
+    }
+
+    /** No step header: description block → notes, the rest splits at the first step-like line. */
+    private fun splitAtIngredientHeader(lines: List<String>): Split? {
+        val firstHeader = lines.indexOfFirst { headerKind(it) != null }
+        val pre = lines.subList(0, firstHeader)
+        if (pre.isEmpty() || pre.count { isIngredientLine(it) } * 2 >= pre.size) {
+            return legacySplit(lines)
+        }
+        val rest = lines.subList(firstHeader, lines.size)
+        val stepStart = rest.indexOfFirst { isStepLike(it) }
+        if (stepStart <= 0) return legacySplit(lines)
+        val ingredients = ingredientRegion(rest.subList(0, stepStart))
+        val steps = stepLines(rest.subList(stepStart, rest.size))
+        if (ingredients.isEmpty() || steps.isEmpty()) return legacySplit(lines)
+        return Split(ingredients, steps, junkFilter(pre).joinToString("\n"))
+    }
+
+    /** The original heuristic, kept for captions without keyword section headers. */
+    private fun legacySplit(lines: List<String>): Split? {
         val headerIdxs = lines.mapIndexedNotNull { i, l -> if (isHeader(l)) i else null }
         if (headerIdxs.isEmpty()) {
             val (ing, stp) = lines.partition { isIngredientLine(it) }
-            if (ing.isEmpty() || stp.isEmpty()) return null
-            return ing to stp
+            val steps = stp.filterNot { isJunkLine(it) }
+            if (ing.isEmpty() || steps.isEmpty()) return null
+            return Split(ing, steps, "")
         }
         val h0 = headerIdxs.first()
         val h1 = headerIdxs.getOrNull(1)
@@ -115,13 +169,50 @@ class InstagramRecipeImporter : RecipeImporter {
             }
         }
         if (ingredients.isEmpty() || steps.isEmpty()) return null
-        return ingredients to steps
+        return Split(ingredients, steps, "")
     }
 
     private fun MutableList<String>.addStepLine(line: String) {
+        if (isJunkLine(line)) return
         if (isPureHeader(line)) return
         stripInlineHeader(line).ifBlank { null }?.let { add(it) }
     }
+
+    private fun stepLines(lines: List<String>): List<String> = buildList { lines.forEach { addStepLine(it) } }
+
+    private fun junkFilter(lines: List<String>): List<String> = lines.filterNot { isJunkLine(it) }
+
+    private fun isJunkLine(line: String): Boolean =
+        line.startsWith("#") ||
+            FOLLOW_MENTION.containsMatchIn(line) ||
+            line.none { it.isLetterOrDigit() }
+
+    /** Keyword-header lines are dropped; generic section labels stay with their colon stripped. */
+    private fun ingredientRegion(lines: List<String>): List<String> =
+        lines.filterNot { startsWithKeywordHeader(it) }
+            .map { it.removeSuffix(":").trim() }
+            .filter { it.isNotBlank() }
+
+    private fun startsWithKeywordHeader(line: String): Boolean =
+        HEADER_KEYWORDS.any { kw -> line.matches(Regex("(?i)^${Regex.escape(kw)}\\b.*")) }
+
+    private fun isStepLike(line: String): Boolean =
+        NUMBERED_STEP.matches(line) || (line.length >= STEP_PROSE_MIN_LENGTH && line.endsWith("."))
+
+    private fun headerKind(line: String): Hdr? = when {
+        startsWithKeyword(line, STEP_KEYWORDS) -> Hdr.STEP
+        startsWithKeyword(line, ING_KEYWORDS) -> Hdr.ING
+        line.length <= SECTION_TITLE_MAX && containsWord(line, STEP_KEYWORDS) -> Hdr.STEP
+        line.length <= SECTION_TITLE_MAX && containsWord(line, ING_KEYWORDS) -> Hdr.ING
+        line.endsWith(':') -> Hdr.GENERIC
+        else -> null
+    }
+
+    private fun startsWithKeyword(line: String, keywords: List<String>): Boolean =
+        keywords.any { kw -> line.matches(Regex("(?i)^${Regex.escape(kw)}\\b.*")) }
+
+    private fun containsWord(line: String, keywords: List<String>): Boolean =
+        keywords.any { kw -> line.contains(Regex("(?i)\\b${Regex.escape(kw)}\\b")) }
 
     private fun isHeader(line: String): Boolean =
         line.endsWith(':') || HEADER_KEYWORDS.any { kw ->
@@ -156,13 +247,22 @@ class InstagramRecipeImporter : RecipeImporter {
         return false
     }
 
+    private enum class Hdr { ING, STEP, GENERIC }
+
+    private data class Split(val ingredients: List<String>, val steps: List<String>, val notes: String)
+
     companion object {
         private val JSON_CAPTION = Regex("\"caption\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
         private val JSON_USERNAME = Regex("\"username\"\\s*:\\s*\"([^\"]+)\"")
-        private val HEADER_KEYWORDS = listOf(
-            "ingredients", "method", "steps", "instructions", "directions",
-            "filling", "marinade", "for cooking", "for serving", "toppings", "topping",
+        private val STEP_KEYWORDS = listOf("method", "steps", "instructions", "directions")
+        private val ING_KEYWORDS = listOf(
+            "ingredients", "filling", "marinade", "for cooking", "for serving", "toppings", "topping",
         )
+        private val HEADER_KEYWORDS = STEP_KEYWORDS + ING_KEYWORDS
+        private val NUMBERED_STEP = Regex("^\\d+[.)]\\s*.*")
+        private val FOLLOW_MENTION = Regex("(?i)^follow\\s+@")
+        private const val SECTION_TITLE_MAX = 40
+        private const val STEP_PROSE_MIN_LENGTH = 50
         private val MEASURE_UNITS = listOf(
             "cup", "tbsp", "tsp", "tablespoon", "teaspoon", "lb", "lbs", "oz", "g", "kg",
             "ml", "l", "pieces", "piece", "pack", "clove", "cloves", "pinch", "can", "cans",
@@ -180,3 +280,9 @@ fun isInstagramUrl(url: String): Boolean = runCatching {
     host == "instagram.com" || host.endsWith(".instagram.com") ||
         host == "instagr.am" || host.endsWith(".instagr.am")
 }.getOrDefault(false)
+
+/** Best-effort extraction of the video cover frame from an Instagram embed page. */
+fun extractEmbedCover(html: String): String? = runCatching {
+    Jsoup.parse(html).selectFirst("img.EmbeddedMediaImage")
+        ?.attr("src")?.trim()?.takeIf { it.isNotBlank() }
+}.getOrNull()
