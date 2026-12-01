@@ -1,6 +1,8 @@
 package com.github.abelnightroad.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.abelnightroad.QuickCookingApplication
 import com.github.abelnightroad.data.settings.UserPreferences
@@ -20,54 +23,62 @@ import com.github.abelnightroad.ui.recipe.RecipeScreen
 import com.github.abelnightroad.ui.settings.SettingsScreen
 import com.github.abelnightroad.ui.settings.SettingsViewModel
 import com.github.abelnightroad.ui.theme.AppTheme
+import com.github.abelnightroad.ui.update.UpdateDialog
+import com.github.abelnightroad.ui.update.UpdateViewModel
 
 @Composable
 fun QuickCookingApp(application: QuickCookingApplication) {
     val prefs by application.userPreferencesRepository.userPreferences
         .collectAsState(UserPreferences())
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Main) }
+    val updateViewModel = viewModel<UpdateViewModel>(factory = application.viewModelFactory)
+    LaunchedEffect(Unit) { updateViewModel.checkForUpdates(force = false) }
 
     AppTheme(prefs) {
         BackHandler(enabled = screen != Screen.Main) {
             screen = Screen.Main
         }
 
-        val bottomBar: @Composable () -> Unit = {
-            QuickCookingBottomBar(current = screen, onSelect = { screen = it })
-        }
-
-        when (val current = screen) {
-            Screen.Main -> {
-                val viewModel = viewModel<MainViewModel>(factory = application.viewModelFactory)
-                MainScreen(
-                    viewModel = viewModel,
-                    bottomBar = bottomBar,
-                    onAddRecipe = { screen = Screen.Recipe() },
-                    onEditRecipe = { screen = Screen.Recipe(it.id) },
-                )
+        Box(Modifier.fillMaxSize()) {
+            val bottomBar: @Composable () -> Unit = {
+                QuickCookingBottomBar(current = screen, onSelect = { screen = it })
             }
 
-            Screen.Discover -> {
-                val viewModel = viewModel<DiscoverViewModel>(factory = application.viewModelFactory)
-                DiscoverScreen(viewModel = viewModel, bottomBar = bottomBar)
-            }
-
-            Screen.Settings -> {
-                val viewModel = viewModel<SettingsViewModel>(factory = application.viewModelFactory)
-                SettingsScreen(viewModel = viewModel, bottomBar = bottomBar)
-            }
-
-            is Screen.Recipe -> {
-                val viewModel = viewModel<RecipeEditViewModel>(factory = application.viewModelFactory)
-                LaunchedEffect(current) {
-                    viewModel.open(current.recipeId)
+            when (val current = screen) {
+                Screen.Main -> {
+                    val viewModel = viewModel<MainViewModel>(factory = application.viewModelFactory)
+                    MainScreen(
+                        viewModel = viewModel,
+                        bottomBar = bottomBar,
+                        onAddRecipe = { screen = Screen.Recipe() },
+                        onEditRecipe = { screen = Screen.Recipe(it.id) },
+                    )
                 }
-                RecipeScreen(
-                    viewModel = viewModel,
-                    onBack = { screen = Screen.Main },
-                    onSaved = { screen = Screen.Main },
-                )
+
+                Screen.Discover -> {
+                    val viewModel = viewModel<DiscoverViewModel>(factory = application.viewModelFactory)
+                    DiscoverScreen(viewModel = viewModel, bottomBar = bottomBar)
+                }
+
+                Screen.Settings -> {
+                    val viewModel = viewModel<SettingsViewModel>(factory = application.viewModelFactory)
+                    SettingsScreen(viewModel = viewModel, updateViewModel = updateViewModel, bottomBar = bottomBar)
+                }
+
+                is Screen.Recipe -> {
+                    val viewModel = viewModel<RecipeEditViewModel>(factory = application.viewModelFactory)
+                    LaunchedEffect(current) {
+                        viewModel.open(current.recipeId)
+                    }
+                    RecipeScreen(
+                        viewModel = viewModel,
+                        onBack = { screen = Screen.Main },
+                        onSaved = { screen = Screen.Main },
+                    )
+                }
             }
+
+            UpdateDialog(updateViewModel)
         }
     }
 }

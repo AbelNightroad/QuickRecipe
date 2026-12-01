@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,18 +36,29 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.github.abelnightroad.R
 import com.github.abelnightroad.theme.availableThemes
+import com.github.abelnightroad.ui.update.UpdateState
+import com.github.abelnightroad.ui.update.UpdateViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    updateViewModel: UpdateViewModel,
     bottomBar: @Composable () -> Unit,
 ) {
     val prefs by viewModel.preferences.collectAsState()
     val importResult by viewModel.importResult.collectAsState()
     val exportedFile by viewModel.exportedFile.collectAsState()
+    val updateState by updateViewModel.state.collectAsState()
     val context = LocalContext.current
     var themeExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(updateState) {
+        if (updateState == UpdateState.UpToDate) {
+            Toast.makeText(context, context.getString(R.string.update_uptodate), Toast.LENGTH_SHORT).show()
+            updateViewModel.clearUpToDate()
+        }
+    }
 
     LaunchedEffect(importResult) {
         val success = importResult ?: return@LaunchedEffect
@@ -142,6 +156,22 @@ fun SettingsScreen(
                     Text(stringResource(R.string.about), style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.about_description))
                     Text(stringResource(R.string.about_import_hint))
+                    if (updateState == UpdateState.Checking) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Text(stringResource(R.string.update_checking), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                        }
+                    } else {
+                        TextButton(
+                            onClick = { updateViewModel.checkForUpdates(force = true) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.check_updates))
+                        }
+                    }
                     Text(stringResource(R.string.version, stringResource(R.string.app_version)), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
             }
