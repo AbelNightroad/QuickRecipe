@@ -1,8 +1,10 @@
 package com.github.abelnightroad.ui.recipe
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -39,6 +41,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import compose.icons.Octicons
@@ -115,19 +121,31 @@ fun RecipeScreen(
 
             if (state.readOnly) {
                 if (state.cuisine.isNotBlank()) {
-                    state.cuisine.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { tag ->
-                        SuggestionChip(
-                            onClick = { },
-                            label = { Text(tag) },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = cuisineColor(tag),
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                            ),
-                        )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        state.cuisine.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { tag ->
+                            SuggestionChip(
+                                onClick = { },
+                                label = { Text(tag) },
+                                colors = SuggestionChipDefaults.suggestionChipColors(
+                                    containerColor = cuisineColor(tag),
+                                    labelColor = MaterialTheme.colorScheme.onSurface,
+                                ),
+                            )
+                        }
                     }
                 }
                 if (state.sourceUrl.isNotBlank()) {
-                    Text(stringResource(R.string.source_label, state.sourceUrl), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    val sourceLabel = stringResource(R.string.source_label, state.sourceUrl)
+                    Text(
+                        buildAnnotatedString {
+                            withLink(LinkAnnotation.Url(state.sourceUrl)) { append(sourceLabel) }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        textDecoration = TextDecoration.Underline,
+                    )
                 }
 
                 Section(title = stringResource(R.string.ingredients_title)) {
@@ -136,7 +154,7 @@ fun RecipeScreen(
                     }
                 }
 
-                Section(title = stringResource(R.string.steps_title)) {
+                Section(title = stringResource(R.string.steps_title), modifier = Modifier.padding(top = 12.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.stepsText.lines().filter { it.isNotBlank() }.forEachIndexed { i, step ->
                             Text(
@@ -148,7 +166,7 @@ fun RecipeScreen(
                 }
 
                 if (state.notesText.isNotBlank()) {
-                    Section(title = stringResource(R.string.notes_title)) {
+                    Section(title = stringResource(R.string.notes_title), modifier = Modifier.padding(top = 12.dp)) {
                         Text(state.notesText)
                     }
                 }
@@ -229,8 +247,8 @@ fun RecipeScreen(
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Section(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
         HorizontalDivider()
         Column(modifier = Modifier.padding(top = 8.dp)) {
