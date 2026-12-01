@@ -337,30 +337,30 @@ Research (2026-05-30):
   - `JsonLdRecipeImporter` already parses with Jsoup, so the HTML fallback is a
     small `doc` query, not a new dependency.
 
-- [ ] H1. **Bigger gap before Steps**: give `Section` an optional `modifier`
+- [x] H1. **Bigger gap before Steps**: give `Section` an optional `modifier`
       (default `Modifier`) and apply `padding(top = 12.dp)` to the Steps (and Notes)
       sections so last-ingredient → "Steps" header reads ~24dp instead of 12dp.
       Ingredients/cover/chips spacing unchanged.
-- [ ] H2. **Everforest theme**: `theme/Everforest.kt` implementing `Theme` with the
+- [x] H2. **Everforest theme**: `theme/Everforest.kt` implementing `Theme` with the
       palettes above (`darkColorScheme`/`lightColorScheme`, same field mapping as
       `Catppuccin.kt`); register in `availableThemes`. Verify contrast in both
       modes (primary = blue, secondary = aqua/green, error = red, outline = dim).
-- [ ] H3. **Clickable Source**: details source line becomes a link —
+- [x] H3. **Clickable Source**: details source line becomes a link —
       `withLink(LinkAnnotation.Url(url))` styled `bodySmall` + underline; tapping
       opens the browser (`LocalUriHandler.openUri`, no new permission). Label keeps
       `R.string.source_label`.
-- [ ] H4. **Scrollable tags row**: wrap the details cuisine chips in
+- [x] H4. **Scrollable tags row**: wrap the details cuisine chips in
       `Row(Modifier.horizontalScroll(rememberScrollState()))` (matches the card
       behavior).
-- [ ] H5. **Notes on import** (`JsonLdRecipeImporter`): populate `Recipe.notes` from
+- [x] H5. **Notes on import** (`JsonLdRecipeImporter`): populate `Recipe.notes` from
       (a) `recipeNotes` JSON-LD property when present, else (b) Jsoup fallback —
       first heading (`h1`-`h4`) whose text is "Notes"/"Note" (case-insensitive),
       concatenating the `<p>` texts until the next heading. Sanitized like the other
       fields (same `sanitize()` choke point). Instagram importer untouched.
-- [ ] H6. **Tests**: importer notes cases (JSON-LD `recipeNotes` present; SE-style
+- [x] H6. **Tests**: importer notes cases (JSON-LD `recipeNotes` present; SE-style
       HTML `<h2>Notes</h2>` fixture; no notes → `""`); `make test-fast` green.
-- [ ] H7. Verification: `make test-fast` + `make build` release APK.
-- [ ] H8. Version bump (next free version — **1.4/code 5 if G hasn't shipped**,
+- [x] H7. Verification: `make test-fast` + `make build` release APK.
+- [x] H8. Version bump (next free version — **1.4/code 5 if G hasn't shipped**,
       otherwise 1.5/code 6) + docs (ARCHITECTURE theme/details/import notes, README
       Everforest bullet, this section) + commit docs. Commits stay local.
 

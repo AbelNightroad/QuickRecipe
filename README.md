@@ -15,11 +15,12 @@ images, stays available offline after saving.
   the full page, parses the recipe (schema.org JSON-LD) and saves it — cover
   image included — into your collection. A failing site never blanks the others.
 - **Import** — paste a recipe URL (FAB → **Import**; Instagram captions or any
-  JSON-LD recipe page).
+  JSON-LD recipe page). Notes are picked up too: from the `recipeNotes` JSON-LD
+  property, or from a "Notes" heading in the article body.
 - **Offline covers** — every cover is downloaded at save time and read from
   local storage afterwards, so browsing needs no network (airplane-mode safe).
-- **Themes** — Nord and Catppuccin, with a light/dark toggle, persisted via
-  DataStore.
+- **Themes** — Nord, Catppuccin and Everforest, with a light/dark toggle,
+  persisted via DataStore.
 - **Backups** — JSON export/import; covers are re-downloaded after an import.
 - **Auto-update** — checks the project's GitHub releases at most once every
   15 days (plus a manual **Check for updates** button in Settings → About) and
