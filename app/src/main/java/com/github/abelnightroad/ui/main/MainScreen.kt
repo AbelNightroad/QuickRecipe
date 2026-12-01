@@ -74,7 +74,7 @@ fun MainScreen(
                     SortToggle(sortKey, viewModel::setSortKey)
                     IconButton(onClick = viewModel::toggleDarkMode) {
                         Icon(
-                            painterResource(if (prefs.isDarkMode) R.drawable.ic_moon else R.drawable.ic_sun),
+                            painterResource(if (prefs.isDarkMode) R.drawable.ic_sun else R.drawable.ic_moon),
                             contentDescription = stringResource(
                                 if (prefs.isDarkMode) R.string.dark_mode_on else R.string.dark_mode_off,
                             ),
