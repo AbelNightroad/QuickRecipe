@@ -29,7 +29,7 @@ class QuickCookingViewModelFactory(
         MainViewModel::class.java ->
             MainViewModel(repository, prefs, application.coverImageStore, importer)
         SettingsViewModel::class.java ->
-            SettingsViewModel(prefs, repository, application.cacheDir, application.coverImageStore)
+            SettingsViewModel(prefs, repository, File(application.cacheDir, "backups"), application.coverImageStore)
         RecipeEditViewModel::class.java ->
             RecipeEditViewModel(application, repository, application.coverImageStore)
         DiscoverViewModel::class.java ->

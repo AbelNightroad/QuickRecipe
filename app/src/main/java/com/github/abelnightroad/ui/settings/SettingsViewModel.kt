@@ -50,6 +50,7 @@ class SettingsViewModel(
                 ?.drop(4)
                 ?.forEach { runCatching { it.delete() } }
             val file = File(backupDir, "quickcooking-backup-${System.currentTimeMillis()}.json")
+            backupDir.mkdirs()
             file.writeText(json)
             _exportedFile.value = file
         }
