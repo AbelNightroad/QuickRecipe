@@ -260,7 +260,7 @@ Research (2026-05-30):
 - [x] G1. **Repo/release/trigger decided** — `AbelNightroad/QuickRecipe`, tags
       `v1.4` + APK asset, startup check throttled to once per 15 days + manual
       check button in About (see Open items for the resolution).
-- [ ] G2. **`data/update/UpdateChecker.kt`**: `check(currentVersionName): UpdateCheckResult`
+- [x] G2. **`data/update/UpdateChecker.kt`**: `check(currentVersionName): UpdateCheckResult`
       — fetches `https://api.github.com/repos/AbelNightroad/QuickRecipe/releases/latest`,
       parses `tag_name` + first `*.apk` asset URL,
       strips an optional leading `v`, compares version components
@@ -268,33 +268,35 @@ Research (2026-05-30):
       result: `UpToDate` / `UpdateAvailable(version, apkUrl, notes)` / `Failed`
       (network/HTTP/parse — silent). Injectable `fetch: (String) -> String` for
       tests, same pattern as `HtmlListingSource`/`MainViewModel`.
-- [ ] G3. **`UpdateViewModel`** + factory wiring: holds sealed UI state
-      (`Idle`/`Checking`/`Available(...)`/`Downloading`/`Dismissed`);
+- [x] G3. **`UpdateViewModel`** + factory wiring: holds sealed UI state
+      (`Idle`/`Checking`/`Available(...)`/`Downloading`/`Dismissed`, plus a
+      transient `UpToDate` for the manual-check toast);
       `checkForUpdates(force: Boolean)` — startup path passes `force = false` and
       runs only when the persisted `lastUpdateCheck` date (DataStore, via
       `UserPreferencesRepository`) is ≥ 15 days old; the About button passes
       `force = true`. `downloadAndInstall()` streams the APK to
       `cacheDir/updates/quickcook-<version>.apk` then fires the install intent
       (context injected or passed in), `dismiss()` just closes the dialog.
-- [ ] G4. **Manifest + FileProvider**: add `REQUEST_INSTALL_PACKAGES` permission;
+- [x] G4. **Manifest + FileProvider**: add `REQUEST_INSTALL_PACKAGES` permission;
       add `res/xml/file_paths.xml` + `<meta-data android:name="android.support.FILE_PROVIDER_PATHS"
       android:resource="@xml/file_paths"/>` on the provider (cache paths for
-      updates + backups).
-- [ ] G5. **Modal dialog UI** at `QuickCookingApp` level (above whatever screen is
+      updates + backups — backups now write to `cacheDir/backups/`, which also
+      fixes the previously broken export share).
+- [x] G5. **Modal dialog UI** at `QuickCookingApp` level (above whatever screen is
       open): `AlertDialog` — title "Update available", text = latest version +
       optional release notes, **Yes** → `downloadAndInstall()` (dialog switches to a
       downloading state), **No** → `dismiss()` only (state → `Dismissed`, no
       re-prompt this process). Strings in `strings.xml`.
-- [ ] G5b. **Manual check button** in the Settings About card, just **before** the
+- [x] G5b. **Manual check button** in the Settings About card, just **before** the
       version line: triggers `checkForUpdates(force = true)`; while checking show
       progress, and if no update exists show a transient "You're up to date" Toast.
       Manual check ignores the 15-day throttle but updates `lastUpdateCheck`.
-- [ ] G6. **Tests**: `UpdateCheckerTest` (tag parsing, `v` prefix, numeric segment
+- [x] G6. **Tests**: `UpdateCheckerTest` (tag parsing, `v` prefix, numeric segment
       compare incl. `1.10` > `1.9`, missing-APK-asset, HTTP failure → `Failed`) with
       fixture JSON; `UpdateViewModelTest` (check → available → dismiss / download
       states). `make test-fast` green.
-- [ ] G7. Verification: `make test-fast` + `make build` release APK.
-- [ ] G8. Version bump 1.3 → **1.4** (code 4 → 5) + docs (ARCHITECTURE new
+- [x] G7. Verification: `make test-fast` + `make build` release APK.
+- [x] G8. Version bump 1.3 → **1.4** (code 4 → 5) + docs (ARCHITECTURE new
       section, README feature bullet, this section) + commit docs.
 
 ## H. Details polish + Everforest theme — v1.5 (next free version at implementation time)

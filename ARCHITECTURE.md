@@ -25,7 +25,8 @@ app/src/main/java/com/github/abelnightroad/
     discover/                  # DiscoverSource (iface), HtmlListingSource + 4 site scrapers
     import/                    # RecipeImporter (iface), JsonLdRecipeImporter, ImportException
     image/                     # CoverImageStore (local cover files), FakeCoverImageStore
-    net/                       # fetchHtml (shared HTTP GET, 15s timeout)
+    net/                       # fetchHtml (shared HTTP GET, 15s timeout), downloadFile (URL → file)
+    update/                    # UpdateChecker + UpdateCheckResult (GitHub releases)
     repository/                # RecipeRepository (iface), RoomRecipeRepository, FakeRecipeRepository
     settings/                 # UserPreferences, UserPreferencesRepository, FakeUserPreferencesRepository
     backup/                   # BackupSerializer (JSON <-> List<Recipe>)
@@ -40,6 +41,7 @@ app/src/main/java/com/github/abelnightroad/
     discover/                   # DiscoverScreen (grid/states/save) + DiscoverViewModel
     settings/                  # SettingsScreen, SettingsViewModel
     recipe/                    # RecipeScreen, RecipeEditViewModel, RecipeEditState
+    update/                    # UpdateViewModel, UpdateDialog (app-level prompt)
 ```
 
 ## Key types
@@ -48,7 +50,9 @@ app/src/main/java/com/github/abelnightroad/
 - `Cuisine` — free-text `String` field on `Recipe` (no enum). Display/sort values are normalized to Title Case via `String.toTitleCase()` (e.g. `"chinese"` → `"Chinese"`); importers and the edit form apply it on entry.
 - `Theme` (`theme/Theme.kt`) — sealed interface with `light`/`dark` `ColorScheme`; `availableThemes` + `themeByName`. Add a theme = new file implementing `Theme`.
 - `RecipeRepository` — `recipes(sortKey)`, `getById`, `insert`, `update`, `delete`, `exportBackup`, `importBackup` (all `Result`-based).
-- `UserPreferencesRepository` — `userPreferences: Flow<UserPreferences>`; `setTheme`, `setDarkMode`.
+- `UserPreferencesRepository` — `userPreferences: Flow<UserPreferences>`; `setTheme`, `setDarkMode`, `recordUpdateCheck` (persisted `lastUpdateCheck` epoch-ms, DataStore).
+- `UpdateChecker` (`data/update`) — `check(currentVersionName): UpdateCheckResult` (sealed: `UpToDate` / `UpdateAvailable(version, apkUrl, notes)` / `Failed`); fetches the public `AbelNightroad/QuickRecipe` `releases/latest` JSON (GitHub returns 404 for private repos — the repo must stay public), picks the first `*.apk` asset, strips an optional `v` prefix and compares version segments numerically (`1.4` < `1.10`). Injectable `fetch` lambda for tests; every error maps to `Failed` so callers stay silent.
+- `UpdateViewModel` (`ui/update`) — sealed `UpdateState` (`Idle`/`Checking`/`Available`/`Downloading`/`Dismissed`/transient `UpToDate`); `checkForUpdates(force)` throttles the startup path to once per 15 days (`lastUpdateCheck` in DataStore), `downloadAndInstall()` streams the APK to `cacheDir/updates/quickcook-<version>.apk` and fires the `ACTION_VIEW` install intent via `FileProvider`, `dismiss()`/`clearUpToDate()` reset the state.
 - `CoverImageStore` (`data/image`) — `save(url): String?` (download to `filesDir/covers/<sha1>.<ext>`, 10s/10MB limits, best-effort), `delete(path)`, `clear()`; `FileCoverImageStore` + `FakeCoverImageStore`.
 - `DiscoverSource` (`data/discover`) — `name` + `suspend fetch(): List<DiscoveredRecipe>` (`DiscoveredRecipe(title, imageUrl, sourceUrl)`). `HtmlListingSource` fetches one listing page via `fetchHtml` and delegates markup to subclass `parse(doc): List<DiscoveredRecipe>` (returns `abstract`, so tests construct subclasses over fixture HTML); results are de-duplicated by `sourceUrl`. Implementations: `RecipeTinEatsSource`, `SeriousEatsSource`, `AaronAndClaireSource`, `AmericasTestKitchenSource`. Adding a site = new subclass registered in `QuickCookingApplication.discoverSources`.
 
@@ -58,9 +62,10 @@ app/src/main/java/com/github/abelnightroad/
 - **FAB import**: `MainViewModel.importFromUrl(url)` runs fetch → `RoutingRecipeImporter.parse` → `CoverImageStore.save` → `repository.insert` and exposes a sealed `ImportState` (`Idle`/`Running`/`Failed(message)`/`Done`). The dialog (`MainScreen`) disables the confirm button for blank/already-imported URLs (duplicate check against the loaded `recipes`), shows a spinner while `Running`, inline errors on `Failed`, and closes itself on `Done`. A cover download failure falls back to the remote URL, as everywhere else.
 - **Add/details/edit**: `RecipeScreen` + `RecipeEditViewModel`. `open(recipe)` shows a recipe read-only (details) when `recipe != null`, or a blank form for new. A bar-edit button (`startEditing`) switches to editable. Manual fields fill the form (URL import lives on the Home FAB, not here — the editor only carries `sourceUrl` through from an imported recipe); `save()` inserts (new) or updates (edit) and stores the remote `imageUrl` verbatim. `save()` exposes an `isSaving` flag so the Save button disables and shows "Saving…". On process death the `Screen.Recipe` Saver persists the recipe id and `RecipeEditViewModel.open` reloads it.
 - **Web import**: triggered from the Home FAB → Import dialog (`MainViewModel`). `RecipeImporter.parse(html, url)` is routed by `RoutingRecipeImporter` — Instagram URLs go to `InstagramRecipeImporter` (caption split into ingredients/steps), everything else to `JsonLdRecipeImporter` (schema.org `Recipe` from `<script type=application/ld+json>`, incl. `@graph`). Every extracted string passes a `sanitize()` choke point (`JsonLdRecipeImporter.asText()`): jsoup `Parser.unescapeEntities` decodes HTML entities Yoast leaves in JSON-LD values (`&quot;`, `&#39;`, `&amp;` …) and the literal `(, ` artifact in site-authored notes becomes `( `. A recipe needs a name and at least one of ingredients/steps; missing both throws `ImportException`. Instagram parsing is wrapped so login-walled/JS-rendered pages surface a clear `ImportException` rather than a raw error. `fetchHtml` (`data/net/fetchHtml.kt`, shared with Discover) uses `HttpURLConnection` with a 15s connect/read timeout and is injected as a `suspend (String) -> String` lambda so tests stub it.
-- **Backup**: `BackupSerializer` <-> JSON (with a `version` field; importing a newer version throws a clear error). `RoomRecipeRepository.exportBackup()` reads all rows; `importBackup()` validates every recipe, then atomically replaces the collection inside a Room transaction (`withTransaction { deleteAll(); insertAll }`) so an interrupted import cannot wipe data. Export writes to `cacheDir` and prunes all but the 4 newest backups.
+- **Backup**: `BackupSerializer` <-> JSON (with a `version` field; importing a newer version throws a clear error). `RoomRecipeRepository.exportBackup()` reads all rows; `importBackup()` validates every recipe, then atomically replaces the collection inside a Room transaction (`withTransaction { deleteAll(); insertAll }`) so an interrupted import cannot wipe data. Export writes to `cacheDir/backups/` (a `FileProvider` cache-path) and prunes all but the 4 newest backups.
 - **Offline covers**: `RecipeEditViewModel.save()` downloads `imageUrl` via `CoverImageStore` before insert/update (inside `isSaving`); unchanged covers are reused, changed/removed ones delete the stale file, download failure falls back to the remote URL. `coverModel(localCoverPath, imageUrl)` (`ui/CoverModel.kt`) prefers an existing local file — used by `RecipeCoverCard` and recipe details. Deleting a recipe deletes its file (`MainViewModel.delete`); a backup import replaces the collection, so `SettingsViewModel` calls `clear()` and re-downloads every restored cover.
 - **Discover**: `DiscoverViewModel` fetches all registered sources in parallel (`coroutineScope` + `async`) — a failing site is skipped and only an all-sources failure surfaces `error` (retry button). `state` combines `_state` with `repository.recipes()` to derive `savedSourceUrls`, so already-saved cards disable their save button without an extra DAO query. `save(item)` fetches the card's `sourceUrl` (full page — `Recipe.validate()` needs ingredients), runs `RecipeImporter.parse`, falls back to the card image when the JSON-LD has none, downloads it via `CoverImageStore`, then inserts; failures set `saveError` (Snackbar) and always clear `savingUrls`.
+- **Auto-update**: `QuickCookingApp` creates one `UpdateViewModel` and runs `checkForUpdates(force = false)` on startup (no-op until `lastUpdateCheck` is ≥ 15 days old); `UpdateDialog` renders above whatever screen is open — `Available` shows a Yes/No `AlertDialog` (release notes included), Yes switches to the `Downloading` state, No just dismisses for the rest of the process. The Settings About card's **Check for updates** button runs `checkForUpdates(force = true)` (ignores the throttle, still records `lastUpdateCheck`), shows a spinner while `Checking` and toasts "You're up to date" on the transient `UpToDate` state. Check failures are silent (`Failed` → back to `Idle`). Install needs `REQUEST_INSTALL_PACKAGES` + the `res/xml/file_paths.xml` provider config (also used by the backup export share).
 - **Theme/mode**: `UserPreferencesRepository` -> `AppTheme` recomposes `MaterialTheme` colors.
 
 ## Navigation
@@ -90,7 +95,8 @@ app/src/main/java/com/github/abelnightroad/
 - `MainActivity` -> `QuickCookingApp` (Main grid).
 - Bottom bar: Home (grid) / Discover (2-column listing scraped from the 4 registered sites,
   per-card save-to-collection; loading spinner, empty, error+retry states and a failure
-  Snackbar) / Settings (theme dropdown, backup Export/Import side-by-side, About card). Dark
+  Snackbar) / Settings (theme dropdown, backup Export/Import side-by-side, About card with
+  a **Check for updates** button above the version line). Dark
   mode is toggled from the Main grid top bar, not Settings. The top bar no longer hosts a
   settings icon.
 - FAB -> menu with **Manual** (`RecipeScreen`, blank add form; re-opening always starts

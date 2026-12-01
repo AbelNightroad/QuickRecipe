@@ -21,6 +21,9 @@ images, stays available offline after saving.
 - **Themes** — Nord and Catppuccin, with a light/dark toggle, persisted via
   DataStore.
 - **Backups** — JSON export/import; covers are re-downloaded after an import.
+- **Auto-update** — checks the project's GitHub releases at most once every
+  15 days (plus a manual **Check for updates** button in Settings → About) and
+  offers to download and install the newer APK.
 
 ## Build & test
 
