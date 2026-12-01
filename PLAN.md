@@ -516,8 +516,10 @@ Research (2026-12-01):
       updated `svg/credits`; add the paper-plane line to README **Credits**
       (matching `svg/credits`).
 - [ ] J3. **Inline "Check for updates"**: About card renders one `Row` — version
-      text (`weight(1f)`, start) + the `TextButton` aligned bottom-end (same line,
-      bottom-right); keep the `Checking` spinner state and `UpToDate` toast behavior.
+      text (`weight(1f)`, start) + the check-for-updates control aligned
+      bottom-end (same line, bottom-right). Keep it a plain `TextButton` (link-like
+      text, **no** filled/tonal button styling — the About card is text-only);
+      keep the `Checking` spinner state and `UpToDate` toast behavior.
 - [ ] J4. **Pull-to-refresh on Discover**: wrap the `LazyVerticalGrid` in
       `material3.pulltorefresh.PullToRefreshBox` (`isRefreshing = state.loading`,
       `onRefresh = viewModel::refresh`); first load keeps the existing full-screen
