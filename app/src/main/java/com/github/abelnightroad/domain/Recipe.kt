@@ -36,18 +36,6 @@ data class Recipe(
 
     fun toShareText(): String = buildString {
         appendLine(title)
-        if (cuisine.isNotEmpty()) appendLine("Cuisine: ${cuisine.joinToString(", ")}")
         if (!sourceUrl.isNullOrBlank()) appendLine("Source: $sourceUrl")
-        appendLine()
-        appendLine("Ingredients")
-        ingredients.forEach { appendLine("- $it") }
-        appendLine()
-        appendLine("Steps")
-        steps.forEachIndexed { i, step -> appendLine("${i + 1}. $step") }
-        if (notes.isNotBlank()) {
-            appendLine()
-            appendLine("Notes")
-            appendLine(notes)
-        }
-    }
+    }.trimEnd()
 }

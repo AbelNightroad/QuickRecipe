@@ -43,4 +43,16 @@ class RecipeTest {
         val result = validRecipe().copy(steps = listOf("")).validate()
         assertFalse(result.isSuccess)
     }
+
+    @Test
+    fun `toShareText emits only title and source`() {
+        val text = validRecipe().copy(sourceUrl = "https://example.com/mapo").toShareText()
+        assertEquals("Mapo Tofu\nSource: https://example.com/mapo", text)
+    }
+
+    @Test
+    fun `toShareText omits the source line when blank`() {
+        assertEquals("Mapo Tofu", validRecipe().toShareText())
+        assertEquals("Mapo Tofu", validRecipe().copy(sourceUrl = "  ").toShareText())
+    }
 }
