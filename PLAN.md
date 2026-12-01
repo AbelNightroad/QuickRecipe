@@ -364,7 +364,7 @@ Research (2026-05-30):
       otherwise 1.5/code 6) + docs (ARCHITECTURE theme/details/import notes, README
       Everforest bullet, this section) + commit docs. Commits stay local.
 
-## I. Instagram import fixes + quick UI fixes — next free version
+## I. Instagram import fixes + quick UI fixes — v1.6
 
 Research (2026-05-31):
 
@@ -414,16 +414,16 @@ Decisions (flag in review if wrong):
   punctuation-only lines. A trailing promo sentence without those markers (e.g.
   "There's no better way to celebrate the holiday!") stays as the last step — accepted.
 
-- [ ] I1. **Share text** (`Recipe.toShareText()`): emit only `title` + a
+- [x] I1. **Share text** (`Recipe.toShareText()`): emit only `title` + a
       `Source: <url>` line when `sourceUrl` is non-blank; drop cuisine, ingredients,
       steps, notes. `EXTRA_SUBJECT` in `MainScreen` unchanged.
-- [ ] I2. **Toggle icon flip** (`MainScreen.kt:77`): `if (prefs.isDarkMode)
+- [x] I2. **Toggle icon flip** (`MainScreen.kt:77`): `if (prefs.isDarkMode)
       R.drawable.ic_sun else R.drawable.ic_moon` — icon = the mode you switch *to*,
       matching the action-worded content descriptions. 22dp untouched.
-- [ ] I3. **splitTitle**: skip the first line as "no title" only when it matches a
+- [x] I3. **splitTitle**: skip the first line as "no title" only when it matches a
       **known header keyword** (not merely ends with `:`); strip a trailing `:` from a
       kept title. Fixes `DV9VnnCCeoh` ("…Recipe👇:" becomes the title).
-- [ ] I4. **splitRecipe rewrite** — classify headers as ING
+- [x] I4. **splitRecipe rewrite** — classify headers as ING
       (ingredients/filling/marinade/for cooking/for serving/topping(s)), STEP
       (method/steps/instructions/directions) or generic (ends `:`); keep the current
       algorithm as the legacy path when no keyword header exists:
@@ -442,14 +442,14 @@ Decisions (flag in review if wrong):
         from = steps.
       - **Junk filter** applied to steps + description: drop `#…`, `follow @…`
         (case-insensitive) and punctuation-only lines.
-- [ ] I5. **Reel cover**: (a) importer extracts `meta[property=og:image]` →
+- [x] I5. **Reel cover**: (a) importer extracts `meta[property=og:image]` →
       `Recipe.imageUrl`; (b) `MainViewModel.importFromUrl`: when `imageUrl == null`
       and `isInstagramUrl(url)`, fetch `<url minus query>/embed/` and take the
       `img.EmbeddedMediaImage` src (new top-level `extractEmbedCover(html)` beside
       `isInstagramUrl`) → `coverStore.save`. Both best-effort (`runCatching` → null) —
       a cover failure never fails the import; embed path sets only `localCoverPath`
       (signed CDN URLs expire → no remote fallback stored).
-- [ ] I6. **Tests**: `InstagramRecipeImporterTest` +4 fixtures from the real captions
+- [x] I6. **Tests**: `InstagramRecipeImporterTest` +4 fixtures from the real captions
       (trimmed lists, real structure): DV9 (desc→notes, `Ingredients`→ings,
       `Instructions`→steps, junk filtered, title kept), DSz (sectioned ingredients,
       `Method 🧡` steps, no exception), Dbun (`Sukiyaki broth` label, 5 steps, no
@@ -457,15 +457,15 @@ Decisions (flag in review if wrong):
       + og:image case; all 7 existing importer tests stay green; `RecipeTest` +2 for
       `toShareText`; `extractEmbedCover` unit case; `MainViewModelTest` embed-fallback
       case (fake `fetchHtml` returns embed HTML).
-- [ ] I7. Verification: `make test-fast` + `make build` release APK.
-- [ ] I8. Version bump to next free (**1.4/code 5 if G hasn't shipped**, otherwise
-      1.5/code 6) + docs (ARCHITECTURE Instagram import/cover flow, README, this
+- [x] I7. Verification: `make test-fast` + `make build` release APK.
+- [x] I8. Version bump to **1.6/code 7** (G=1.4, H=1.5, I=1.6 per the versioning
+      decision) + docs (ARCHITECTURE Instagram import/cover flow, README, this
       section) + commits — local only, one per discrete change (I1, I2, I3+I4, I5,
       release + docs).
 
 ## Definition of done
 
-- [x] All checkboxes above checked; `./gradlew test` green on JDK ≤ 21 (non-Robolectric subset on JDK 26: `make test-fast`, 78 tests green) and `make build` produces a release APK.
+- [x] All checkboxes above checked; `make test-fast` green on JDK 27 (111 tests; the Robolectric subset needs JDK ≤ 21) and `make build` produces a release APK.
 - [ ] Manual smoke: tab switch incl. process-death restore; airplane mode shows saved covers
       from Home; Discover empty state; save flow with a real site once sources are configured.
 - [ ] Cards uniform across Home/Discover: equal cover size, name ≤ 2 lines with ellipsis,

@@ -16,7 +16,9 @@ images, stays available offline after saving.
   image included — into your collection. A failing site never blanks the others.
 - **Import** — paste a recipe URL (FAB → **Import**; Instagram captions or any
   JSON-LD recipe page). Notes are picked up too: from the `recipeNotes` JSON-LD
-  property, or from a "Notes" heading in the article body.
+  property, or from a "Notes" heading in the article body. Instagram reels import
+  their caption's recipe sections and get a cover frame (og:image, with the embed
+  frame as fallback).
 - **Offline covers** — every cover is downloaded at save time and read from
   local storage afterwards, so browsing needs no network (airplane-mode safe).
 - **Themes** — Nord, Catppuccin and Everforest, with a light/dark toggle,
