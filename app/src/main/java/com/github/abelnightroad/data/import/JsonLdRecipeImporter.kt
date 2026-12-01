@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.parser.Parser
 
 class JsonLdRecipeImporter : RecipeImporter {
@@ -21,17 +22,17 @@ class JsonLdRecipeImporter : RecipeImporter {
         val doc = Jsoup.parse(html)
         val scripts = doc.select("script[type=application/ld+json]")
         for (script in scripts) {
-            val recipe = runCatching { extractRecipe(script.data(), sourceUrl) }
+            val recipe = runCatching { extractRecipe(script.data(), sourceUrl, doc) }
                 .getOrNull()
             if (recipe != null) return recipe
         }
         throw ImportException("No schema.org Recipe JSON-LD found in the provided HTML.")
     }
 
-    private fun extractRecipe(raw: String, sourceUrl: String): Recipe? {
+    private fun extractRecipe(raw: String, sourceUrl: String, doc: Document): Recipe? {
         val element = json.parseToJsonElement(raw)
         val recipeJson = findRecipe(element) ?: return null
-        return mapRecipe(recipeJson, sourceUrl)
+        return mapRecipe(recipeJson, sourceUrl, doc)
     }
 
     private fun findRecipe(element: JsonElement): JsonObject? = when (element) {
@@ -57,7 +58,7 @@ class JsonLdRecipeImporter : RecipeImporter {
         return types.any { it.equals("Recipe", ignoreCase = true) }
     }
 
-    private fun mapRecipe(obj: JsonObject, sourceUrl: String): Recipe {
+    private fun mapRecipe(obj: JsonObject, sourceUrl: String, doc: Document): Recipe {
         val name = obj["name"]?.asText()
             ?: throw ImportException("Recipe JSON-LD is missing a name.")
         val ingredients = obj["recipeIngredient"]
@@ -82,6 +83,12 @@ class JsonLdRecipeImporter : RecipeImporter {
 
         val imageUrl = obj["image"]?.let { extractImageUrl(it) }
 
+        val notes = obj["recipeNotes"]
+            ?.asStringList()
+            ?.joinToString("\n")
+            ?.takeIf { it.isNotBlank() }
+            ?: extractNotes(doc)
+
         return Recipe(
             title = name,
             ingredients = ingredients,
@@ -89,7 +96,25 @@ class JsonLdRecipeImporter : RecipeImporter {
             cuisine = cuisine,
             sourceUrl = sourceUrl,
             imageUrl = imageUrl,
+            notes = notes,
         )
+    }
+
+    /** Serious Eats style: an `h1`-`h4` "Notes" heading followed by `<p>` blocks until the next heading. */
+    private fun extractNotes(doc: Document): String {
+        val heading = doc.select("h1, h2, h3, h4").firstOrNull { element ->
+            val text = element.text().trim()
+            text.equals("Notes", ignoreCase = true) || text.equals("Note", ignoreCase = true)
+        } ?: return ""
+        val paragraphs = mutableListOf<String>()
+        var sibling = heading.nextElementSibling()
+        while (sibling != null && sibling.tagName() !in HEADING_TAGS) {
+            if (sibling.tagName() == "p") {
+                sanitize(sibling.text()).trim().takeIf { it.isNotBlank() }?.let { paragraphs += it }
+            }
+            sibling = sibling.nextElementSibling()
+        }
+        return paragraphs.joinToString("\n")
     }
 
     private fun extractImageUrl(element: JsonElement): String? = when (element) {
@@ -143,3 +168,5 @@ class JsonLdRecipeImporter : RecipeImporter {
     private fun sanitize(text: String): String =
         Parser.unescapeEntities(text, true).replace("(, ", "( ")
 }
+
+private val HEADING_TAGS = setOf("h1", "h2", "h3", "h4")

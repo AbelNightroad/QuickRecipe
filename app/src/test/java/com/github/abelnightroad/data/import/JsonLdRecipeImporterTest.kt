@@ -75,6 +75,57 @@ class JsonLdRecipeImporterTest {
     }
 
     @Test
+    fun `reads recipeNotes from json ld`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Curry","recipeIngredient":["Rice"],"recipeInstructions":["Cook"],
+             "recipeNotes":"Serve with naan &amp; raita."}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/curry")
+
+        assertEquals("Serve with naan & raita.", recipe.notes)
+    }
+
+    @Test
+    fun `falls back to a notes heading in the article body`() = runTest {
+        val html = """
+            <html><head>
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Jaggery Chicken","recipeIngredient":["Chicken"],"recipeInstructions":["Roast"]}
+            </script>
+            </head><body>
+            <h2><span> Notes </span></h2>
+            <p>Make it with jaggery for a deeper flavor.</p>
+            <p>Leftovers keep for two days.</p>
+            <h2>Storage</h2>
+            <p>Not a note.</p>
+            </body></html>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/se")
+
+        assertEquals(
+            "Make it with jaggery for a deeper flavor.\nLeftovers keep for two days.",
+            recipe.notes,
+        )
+    }
+
+    @Test
+    fun `notes default to empty when absent`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Plain","recipeIngredient":["Rice"],"recipeInstructions":["Cook"]}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/plain")
+
+        assertEquals("", recipe.notes)
+    }
+
+    @Test
     fun `throws when no recipe JSON-LD is present`() = runTest {
         val html = "<html><body><p>No recipe here</p></body></html>"
         try {
