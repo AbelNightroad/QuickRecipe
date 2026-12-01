@@ -463,6 +463,100 @@ Decisions (flag in review if wrong):
       section) + commits — local only, one per discrete change (I1, I2, I3+I4, I5,
       release + docs).
 
+## J. Source sanitation, icon swap, Discover refresh + new fields/sources — v1.7
+
+Research (2026-12-01):
+
+- Instagram source URLs are stored **verbatim** from the import dialog:
+  `InstagramRecipeImporter.parse(html, sourceUrl)` writes `sourceUrl = sourceUrl`
+  (line 47); `isInstagramUrl` lives at `InstagramRecipeImporter.kt:278`. Reel links
+  pasted from the app carry tracking trash
+  (`…/reel/{ID}/?igsh=…&utm_source=…`) which pollutes the Source field, share text
+  and the duplicate-check key. DB is `RecipeEntity` at schema **version 3** with the
+  hand-written `MIGRATION_x_y` pattern in `AppDatabase.kt`.
+- Share in the Home long-press menu renders `Octicons.Share16` at **18dp**
+  (`MainScreen.kt:145`); the user supplied `svg/008-send.svg` (uncommitted) and
+  updated `svg/credits` with the paper-plane author line — same conversion pipeline
+  as F5 (`npx svg2vectordrawable` → `res/drawable/ic_*.xml`).
+- "Check for updates" is a full-width, centered `TextButton` **above** the version
+  line in the Settings About card (`SettingsScreen.kt`).
+- Discover: initial load runs in `DiscoverViewModel.init` → `fetchAll()` (parallel
+  `async`, concatenated **source-by-source**); the screen has no pull-to-refresh
+  today (only a full-screen spinner while `loading` + a Retry `Button` on error).
+  Compose BOM `2025.10.00` → Material3 includes
+  `androidx.compose.material3.pulltorefresh.PullToRefreshBox`.
+- Recipe domain/entity/backup all default optional fields (`notes: String = ""`),
+  so new optional columns follow the `localCoverPath` precedent
+  (`ALTER TABLE … ADD COLUMN` migration 3 → 4).
+
+- [ ] J1. **Sanitize Instagram source URLs**:
+      a) `normalizeInstagramUrl(url): String` top-level beside `isInstagramUrl`
+         (same file): keep only `https://www.instagram.com/reel/{ID}/` — accept
+         `http(s)://(www.|m.|mobile.)instagram.com` (and `instagr.am`), keep the
+         first path segment pair for `/reel/`, `/p/`, `/tv/` (everything else →
+         input unchanged), drop query/fragment/trailing params.
+      b) `InstagramRecipeImporter.parse` stores `normalizeInstagramUrl(sourceUrl)`
+         as `Recipe.sourceUrl` (new imports canonical). The `/embed/` cover fetch in
+         `MainViewModel` is unaffected (it strips its own query already).
+      c) **DB migration 3 → 4** (`MIGRATION_3_4`, co-owns J5's columns): strip
+         `?…`/`#…` from instagram rows in SQL (`instr`) so existing rows lose the
+         tracking trash. Host variants of old rows (`http`, `m.`, no-www) are
+         canonicalized on read in `RecipeMappers.toDomain()` via (a), so the
+         displayed/shared `sourceUrl` is always canonical even before a re-save.
+      d) Duplicate-import key (`savedSourceUrls`) therefore matches canonical URLs
+         — note in docs.
+      Tests: `normalizeInstagramUrl` table (reel with trash, http, no-www, `p/`,
+      `tv/`, non-IG passthrough, embed URL) + importer stores canonical + mapper
+      canonicalizes old rows.
+- [ ] J2. **Share icon swap**: convert `svg/008-send.svg` → `res/drawable/ic_send.xml`
+      (`npx svg2vectordrawable`, F5 pipeline), replace `Octicons.Share16` with
+      `Icon(R.drawable.ic_send, …, Modifier.size(18.dp))` in the share
+      `DropdownMenuItem` (`MainScreen.kt:145`) — **18dp unchanged**; drop the
+      now-unused Octicons import. Commit the user-supplied `svg/008-send.svg` +
+      updated `svg/credits`; add the paper-plane line to README **Credits**
+      (matching `svg/credits`).
+- [ ] J3. **Inline "Check for updates"**: About card renders one `Row` — version
+      text (`weight(1f)`, start) + the `TextButton` aligned bottom-end (same line,
+      bottom-right); keep the `Checking` spinner state and `UpToDate` toast behavior.
+- [ ] J4. **Pull-to-refresh on Discover**: wrap the `LazyVerticalGrid` in
+      `material3.pulltorefresh.PullToRefreshBox` (`isRefreshing = state.loading`,
+      `onRefresh = viewModel::refresh`); first load keeps the existing full-screen
+      spinner, subsequent pulls refresh in place. Error state keeps Retry.
+- [ ] J5. **New optional recipe fields**: `yields: String = ""` (e.g. "4 servings"),
+      `prepTime: String = ""`, `cookTime: String = ""` — threaded through:
+      `Recipe` → `RecipeEntity` (+ `MIGRATION_3_4` three `ADD COLUMN … TEXT NOT NULL
+      DEFAULT ''`; shared with J1c) → `RecipeMappers` → `BackupSerializer` (defaults
+      `""`, `ignoreUnknownKeys` already on → old backups load) →
+      `RecipeEditState` + edit form (3 optional `OutlinedTextField`s after cuisine)
+      → read-only details line ("Prep 15 min · Cook 30 min · Serves 4", skipped when
+      all blank) → `JsonLdRecipeImporter` maps `recipeYield`, `prepTime`,
+      `cookTime` (ISO-8601 `PT1H30M` → "1 h 30 min"; `recipeYield` scalar or
+      array). Instagram importer untouched. New strings `yields_label`,
+      `prep_time_label`, `cook_time_label`.
+      Tests: JSON-LD mapping (yield + durations), backup round-trip with/without
+      fields, entity/mapper round-trip, edit-state save mapping.
+- [ ] J6. **Two new Discover sources**: `PinchOfYumSource`
+      (`https://pinchofyum.com/blog`) + `TheCozyCookSource`
+      (`https://thecozycook.com/most-popular/`) as `HtmlListingSource` subclasses;
+      verify selectors against fetched live HTML during implementation (C1
+      procedure — fetch page, pick card anchor + img selectors, save trimmed
+      fixture), register both in `QuickCookingApplication.discoverSources` (order:
+      existing 4 then the new 2). `DiscoverSourcesTest` +2 fixture cases
+      (`fetch()` base-URI + dedupe covered by existing helper).
+- [ ] J7. **Mixed Discover listing**: `DiscoverViewModel.fetchAll()` shuffles the
+      concatenated result (`.shuffled()`) so sources interleave; failure isolation
+      unchanged (per-source `runCatching`). Tests: order no longer asserted
+      source-by-source — assert size/set (existing tests updated), new case that
+      items from ≥2 sources are not grouped contiguously is flaky → instead seed
+      nothing, just assert completeness; keep deterministic via injected
+      `random: Random` default `Random.Default` if a strict test is wanted.
+- [ ] J8. Verification: `make test-fast` + `make build` release APK.
+- [ ] J9. Version bump 1.6 → **1.7** (code 7 → 8) + docs (ARCHITECTURE: import
+      URL canonicalization + migration 4, new fields flow, new sources, shuffle,
+      pull-to-refresh; README: sources/fields bullets + Credits paper-plane line)
+      + PLAN checkboxes — commits local, one per discrete change
+      (J1, J2, J3, J4, J5, J6, J7, release, docs).
+
 ## Definition of done
 
 - [x] All checkboxes above checked; `make test-fast` green on JDK 27 (111 tests; the Robolectric subset needs JDK ≤ 21) and `make build` produces a release APK.
