@@ -10,17 +10,19 @@ import org.junit.Test
 class ThemeTest {
 
     @Test
-    fun `available themes lists Nord and Catppuccin`() {
+    fun `available themes lists Nord, Catppuccin and Everforest`() {
         val names = availableThemes.map { it.name }
         assertTrue(names.contains("Nord"))
         assertTrue(names.contains("Catppuccin"))
-        assertEquals(2, availableThemes.size)
+        assertTrue(names.contains("Everforest"))
+        assertEquals(3, availableThemes.size)
     }
 
     @Test
     fun `themeByName resolves case insensitively and defaults to Nord`() {
         assertEquals(NordTheme, themeByName("nord"))
         assertEquals(CatppuccinTheme, themeByName("Catppuccin"))
+        assertEquals(EverforestTheme, themeByName("everforest"))
         assertEquals(NordTheme, themeByName("DoesNotExist"))
     }
 
@@ -44,6 +46,14 @@ class ThemeTest {
     fun `each theme light and dark schemes differ`() {
         assertLightDarkDiffer(NordTheme)
         assertLightDarkDiffer(CatppuccinTheme)
+        assertLightDarkDiffer(EverforestTheme)
+    }
+
+    @Test
+    fun `Everforest differs from the other themes`() {
+        assertNotEquals(EverforestTheme.light.background, NordTheme.light.background)
+        assertNotEquals(EverforestTheme.light.background, CatppuccinTheme.light.background)
+        assertNotEquals(EverforestTheme.dark.background, NordTheme.dark.background)
     }
 
     private fun assertLightDarkDiffer(theme: Theme) {

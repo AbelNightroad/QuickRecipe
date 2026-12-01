@@ -12,7 +12,7 @@ sealed interface Theme {
     val dark: ColorScheme
 }
 
-val availableThemes: List<Theme> = listOf(NordTheme, CatppuccinTheme)
+val availableThemes: List<Theme> = listOf(NordTheme, CatppuccinTheme, EverforestTheme)
 
 fun themeByName(name: String): Theme =
     availableThemes.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: NordTheme
