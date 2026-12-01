@@ -297,6 +297,170 @@ Research (2026-05-30):
 - [ ] G8. Version bump 1.3 → **1.4** (code 4 → 5) + docs (ARCHITECTURE new
       section, README feature bullet, this section) + commit docs.
 
+## H. Details polish + Everforest theme — v1.5 (next free version at implementation time)
+
+Research (2026-05-30):
+
+- **Ingredient→Steps gap**: `RecipeScreen` details is one `Column(spacedBy(12.dp))`;
+  the Ingredients and Steps `Section`s are direct siblings, so the gap between the
+  last bullet and the "Steps" header is just 12dp. `Section` (line 232) = title →
+  divider → `padding(top = 8.dp)` → content; it takes no modifier today.
+- **Everforest**: palettes pulled from the linked terminalcolors pages (SVG swatches):
+  - Dark: bg `#2d353b`, surface `#343f44`, fg `#d3c6aa`, dim `#859289`, red
+    `#e67e80`, green `#a7c080`, yellow `#dbbc7f`, blue `#7fbbb3`, magenta `#d699b6`,
+    aqua `#83c092`.
+  - Light: bg `#fdf6e3`, surface `#f4f0d9`, fg `#5c6a72`, dim `#939f91`, red
+    `#f85552`, green `#35a77c`, yellow `#dfa000`, blue `#3a94c5`, magenta `#df69ba`.
+  - Integration is trivial by design: `Theme.kt` says "adding a theme means
+    implementing this interface in its own file" — new `theme/Everforest.kt`
+    (`object EverforestTheme : Theme`) + append to `availableThemes`; the Settings
+    dropdown lists them automatically.
+- **Clickable source**: details renders a plain `Text(source_label, sourceUrl)`
+  (line 129). Foundation supports `LinkAnnotation.Url` via `buildAnnotatedString {
+  withLink(...) }` (compose-foundation 1.7+; project is on Compose BOM with
+  material3 1.4, so available) — or a plain `Modifier.clickable` +
+  `ACTION_VIEW` intent as fallback.
+- **Tags**: cuisine chips in details are emitted **directly into the outer Column**
+  (lines 117-127) → each chip stacks on its own line. Cards already use one
+  scrollable row; details should match: wrap in
+  `Row(Modifier.horizontalScroll(rememberScrollState()))`.
+- **Notes**: the domain already has `Recipe.notes` (details `Section`, editor field,
+  DB column, backup field, share text — all wired). The gap is **import only**:
+  - schema.org defines `recipeNotes`, but **zero hits** in the fetched RecipeTin
+    Eats pages and **absent** from Serious Eats' JSON-LD (verified: Recipe node keys
+    have no `recipeNotes`).
+  - Serious Eats puts notes in the article body as
+    `<h2 …><span …> Notes </span></h2>` followed by `<p>` blocks until the next
+    heading (verified: the example recipe's note = the jaggery paragraph).
+  - `JsonLdRecipeImporter` already parses with Jsoup, so the HTML fallback is a
+    small `doc` query, not a new dependency.
+
+- [ ] H1. **Bigger gap before Steps**: give `Section` an optional `modifier`
+      (default `Modifier`) and apply `padding(top = 12.dp)` to the Steps (and Notes)
+      sections so last-ingredient → "Steps" header reads ~24dp instead of 12dp.
+      Ingredients/cover/chips spacing unchanged.
+- [ ] H2. **Everforest theme**: `theme/Everforest.kt` implementing `Theme` with the
+      palettes above (`darkColorScheme`/`lightColorScheme`, same field mapping as
+      `Catppuccin.kt`); register in `availableThemes`. Verify contrast in both
+      modes (primary = blue, secondary = aqua/green, error = red, outline = dim).
+- [ ] H3. **Clickable Source**: details source line becomes a link —
+      `withLink(LinkAnnotation.Url(url))` styled `bodySmall` + underline; tapping
+      opens the browser (`LocalUriHandler.openUri`, no new permission). Label keeps
+      `R.string.source_label`.
+- [ ] H4. **Scrollable tags row**: wrap the details cuisine chips in
+      `Row(Modifier.horizontalScroll(rememberScrollState()))` (matches the card
+      behavior).
+- [ ] H5. **Notes on import** (`JsonLdRecipeImporter`): populate `Recipe.notes` from
+      (a) `recipeNotes` JSON-LD property when present, else (b) Jsoup fallback —
+      first heading (`h1`-`h4`) whose text is "Notes"/"Note" (case-insensitive),
+      concatenating the `<p>` texts until the next heading. Sanitized like the other
+      fields (same `sanitize()` choke point). Instagram importer untouched.
+- [ ] H6. **Tests**: importer notes cases (JSON-LD `recipeNotes` present; SE-style
+      HTML `<h2>Notes</h2>` fixture; no notes → `""`); `make test-fast` green.
+- [ ] H7. Verification: `make test-fast` + `make build` release APK.
+- [ ] H8. Version bump (next free version — **1.4/code 5 if G hasn't shipped**,
+      otherwise 1.5/code 6) + docs (ARCHITECTURE theme/details/import notes, README
+      Everforest bullet, this section) + commit docs. Commits stay local.
+
+## I. Instagram import fixes + quick UI fixes — next free version
+
+Research (2026-05-31):
+
+- **Fetch access**: a direct reel-page fetch from this machine returns the login wall
+  (525KB, no caption/og tags), but two endpoints are open and were used to capture the
+  4 test captions: the `r.jina.ai` proxy (full page + caption) and Instagram's
+  **`/embed/`** endpoint (`https://www.instagram.com/reel/{id}/embed/` — contains
+  `<img class="EmbeddedMediaImage">` = the video's cover frame; the `efg` param reads
+  `video_default_cover_frame`). On-device fetches evidently get the real page (the
+  parser extracts captions today), so `og:image` (also a video cover frame — verified
+  in the proxied render) should be present in the HTML the app already downloads.
+- **Parser root cause** (`InstagramRecipeImporter.splitRecipe`, lines 101–116): when
+  the first header sits at `h0 > 0`, everything before it becomes ingredients and
+  everything after becomes steps (only pure keyword headers are dropped). Real captions
+  are `title / description / Ingredients: / ings / Method: / steps / promo+hashtags`,
+  so the description lands in Ingredients and the real ingredients *and* steps all land
+  in Steps — exactly the reported bug. Traced against the 4 test reels:
+  - `DV9VnnCCeoh`, `DbunpNgRofC`, `DVHIBxlDATS` → mis-split as above (DVHI has **no**
+    method header at all — its steps are plain prose paragraphs).
+  - `DSzUZE2jZdz` → worse: first header `Ingredients- SERVES 8 GREEDY PEOPLE` at index
+    0 with `For the Meatballs:` at 1 → `subList(1, 1)` is empty → `ImportException`
+    "No recipe found" (import fails outright).
+  - Bonus: `DV9VnnCCeoh`'s title line ends with `:` → `splitTitle` treats it as a
+    header → title degrades to "Brandon Poggioli's reel".
+- **Cover**: `InstagramRecipeImporter` never sets `imageUrl` — that alone explains
+  "reels import without any image". `og:image` on a reel page *is* a video cover frame;
+  downloading the whole video + `MediaMetadataRetriever` was **rejected** (full video
+  download, signed URLs expire, `android.media` untestable on the JVM, and it yields
+  the same frame Instagram already publishes). `/embed/` `EmbeddedMediaImage` is the
+  verified fallback source.
+- **Toggle icon**: `MainScreen.kt:77` shows the moon while dark mode is ON. The content
+  descriptions are already action-worded (`dark_mode_on` = "Light mode"), so only the
+  icon mapping needs flipping.
+- **Share**: `Recipe.toShareText()` (Recipe.kt:37–52) emits title/cuisine/source/
+  ingredients/steps/notes; user confirmed → **name + source only**.
+
+Decisions (flag in review if wrong):
+
+- Description block → `Recipe.notes` (it's wired everywhere already), not dropped.
+- Lines *starting with* a header keyword are dropped from the ingredient region
+  (kills `Ingredients- SERVES 8 GREEDY PEOPLE`; accepted cost: an inline
+  `Marinade: …` inside that region would lose its text — inline headers as the *first*
+  header still work via the legacy path).
+- Generic section labels (`For the Meatballs:`, `sauce mix:`) are kept as ingredient
+  lines with the trailing colon stripped.
+- Junk filter (steps + description): lines starting with `#` or `follow @`, and
+  punctuation-only lines. A trailing promo sentence without those markers (e.g.
+  "There's no better way to celebrate the holiday!") stays as the last step — accepted.
+
+- [ ] I1. **Share text** (`Recipe.toShareText()`): emit only `title` + a
+      `Source: <url>` line when `sourceUrl` is non-blank; drop cuisine, ingredients,
+      steps, notes. `EXTRA_SUBJECT` in `MainScreen` unchanged.
+- [ ] I2. **Toggle icon flip** (`MainScreen.kt:77`): `if (prefs.isDarkMode)
+      R.drawable.ic_sun else R.drawable.ic_moon` — icon = the mode you switch *to*,
+      matching the action-worded content descriptions. 22dp untouched.
+- [ ] I3. **splitTitle**: skip the first line as "no title" only when it matches a
+      **known header keyword** (not merely ends with `:`); strip a trailing `:` from a
+      kept title. Fixes `DV9VnnCCeoh` ("…Recipe👇:" becomes the title).
+- [ ] I4. **splitRecipe rewrite** — classify headers as ING
+      (ingredients/filling/marinade/for cooking/for serving/topping(s)), STEP
+      (method/steps/instructions/directions) or generic (ends `:`); keep the current
+      algorithm as the legacy path when no keyword header exists:
+      - **STEP header present**: description = lines before the first header, minus
+        header lines → `Recipe.notes`; ingredients = first ING header → STEP header
+        (drop lines starting with a keyword header; keep generic labels, colon
+        stripped); steps = after STEP header via existing `addStepLine`.
+        No ING/generic header before the STEP header → pre-block = ingredients
+        (covers the existing `Method:`-only tests).
+      - **No STEP header, ING present**: pre-block majority-ingredient
+        (`isIngredientLine` ≥ 50%) → legacy split (pre = ingredients, post = steps —
+        existing Salmon test); pre empty → legacy `h0 == 0` (first section =
+        ingredients, rest = steps — existing dumpling test); pre majority-description
+        (`DVHIBxlDATS`) → pre → notes, split the remainder at the first *step-like*
+        line (starts `N.`/`N)` or length ≥ 50 ending `.`) — before = ingredients,
+        from = steps.
+      - **Junk filter** applied to steps + description: drop `#…`, `follow @…`
+        (case-insensitive) and punctuation-only lines.
+- [ ] I5. **Reel cover**: (a) importer extracts `meta[property=og:image]` →
+      `Recipe.imageUrl`; (b) `MainViewModel.importFromUrl`: when `imageUrl == null`
+      and `isInstagramUrl(url)`, fetch `<url minus query>/embed/` and take the
+      `img.EmbeddedMediaImage` src (new top-level `extractEmbedCover(html)` beside
+      `isInstagramUrl`) → `coverStore.save`. Both best-effort (`runCatching` → null) —
+      a cover failure never fails the import; embed path sets only `localCoverPath`
+      (signed CDN URLs expire → no remote fallback stored).
+- [ ] I6. **Tests**: `InstagramRecipeImporterTest` +4 fixtures from the real captions
+      (trimmed lists, real structure): DV9 (desc→notes, `Ingredients`→ings,
+      `Instructions`→steps, junk filtered, title kept), DSz (sectioned ingredients,
+      `Method 🧡` steps, no exception), Dbun (`Sukiyaki broth` label, 5 steps, no
+      hashtags), DVHI (desc→notes, `sauce mix` label, prose steps, no method header)
+      + og:image case; all 7 existing importer tests stay green; `RecipeTest` +2 for
+      `toShareText`; `extractEmbedCover` unit case; `MainViewModelTest` embed-fallback
+      case (fake `fetchHtml` returns embed HTML).
+- [ ] I7. Verification: `make test-fast` + `make build` release APK.
+- [ ] I8. Version bump to next free (**1.4/code 5 if G hasn't shipped**, otherwise
+      1.5/code 6) + docs (ARCHITECTURE Instagram import/cover flow, README, this
+      section) + commits — local only, one per discrete change (I1, I2, I3+I4, I5,
+      release + docs).
+
 ## Definition of done
 
 - [x] All checkboxes above checked; `./gradlew test` green on JDK ≤ 21 (non-Robolectric subset on JDK 26: `make test-fast`, 78 tests green) and `make build` produces a release APK.
