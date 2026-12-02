@@ -61,3 +61,4 @@ and the per-icon author links in [`svg/credits`](svg/credits):
 - Dark toggle (crescent) — [Icongeek26](https://www.flaticon.com/free-icons/crescent)
 - Edit — [Arkinasi](https://www.flaticon.com/free-icons/edit-text)
 - Import — [Afian Rochmah Afif](https://www.flaticon.com/free-icons/import)
+- Share (paper plane) — [Yudhi Restu](https://www.flaticon.com/free-icons/paper-plane)
