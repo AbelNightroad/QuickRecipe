@@ -590,7 +590,7 @@ Research (2026-12-02):
   string), not computed by the app — the fix belongs at import sanitation, not in
   the UI.
 
-- [ ] K1. **Receive shared text** (`ACTION_SEND`, `text/plain` only):
+- [x] K1. **Receive shared text** (`ACTION_SEND`, `text/plain` only):
       a) Manifest: intent filter on `.MainActivity` — action `android.intent.action.SEND`,
          `android:mimeType="text/plain"`, category `DEFAULT`. App appears in the
          Android share sheet for text; other mime types never match.
@@ -608,11 +608,13 @@ Research (2026-12-02):
          punctuation, multiple URLs → first, no URL, `http` vs `https`, `null`
          extra) + ViewModel: shared text → dialog pending → import
          success/failure/duplicate. `make test-fast` green.
-- [ ] K2. **Fraction ingredient sanitation**:
+- [x] K2. **Fraction ingredient sanitation**:
       a) Research first: get the failing recipe URL from the user (or reproduce
          against the sites' live JSON-LD) and save it as a test fixture — confirms
          the value arrives in `recipeIngredient` (expected; no app-side math
-         exists) and pins the exact artifact.
+         exists) and pins the exact artifact. **Done with a synthetic fixture**
+         (the user never provided the URL): `0.66666668653488` is the float32
+         expansion of 2/3 and is reproduced verbatim in the tests.
       b) `normalizeIngredientFractions(line: String)` used by `JsonLdRecipeImporter`
          per ingredient line (same choke-point idea as `sanitize()`; Instagram
          captions are literal text → untouched): rewrite any token matching
@@ -623,15 +625,15 @@ Research (2026-12-02):
       c) Tests: table above (float→fraction, integer cleanup, `1.5` unchanged,
          mid-line token, no-match passthrough) + fixture-based import case from
          (a).
-- [ ] K3. Verification: `make test-fast` + `make build` release APK.
-- [ ] K4. Version + docs + commits: version decided with the user at
+- [x] K3. Verification: `make test-fast` + `make build` release APK.
+- [x] K4. Version + docs + commits: version decided with the user at
       implementation time (bundle with J → still 1.7/code 8, otherwise 1.8/code 9);
       ARCHITECTURE (share intake path, fraction sanitation), README (share-to-app
       bullet) — local commits, one per discrete change (K1, K2, release, docs).
 
 ## Definition of done
 
-- [x] All checkboxes above checked; `make test-fast` green on JDK 27 (111 tests; the Robolectric subset needs JDK ≤ 21) and `make build` produces a release APK.
+- [x] All checkboxes above checked; `make test-fast` green on JDK 27 (149 tests; the Robolectric subset needs JDK ≤ 21) and `make build` produces a release APK.
 - [ ] Manual smoke: tab switch incl. process-death restore; airplane mode shows saved covers
       from Home; Discover empty state; save flow with a real site once sources are configured.
 - [ ] Cards uniform across Home/Discover: equal cover size, name ≤ 2 lines with ellipsis,

@@ -19,7 +19,9 @@ images, stays available offline after saving.
   together; a failing site never blanks the others, and pull-to-refresh reloads.
 - **Import** — paste a recipe URL (FAB → **Import**; Instagram captions or any
   JSON-LD recipe page). Notes are picked up too: from the `recipeNotes` JSON-LD
-  property, or from a "Notes"/"Tips" heading in the article body. Instagram reels import
+  property, or from a "Notes"/"Tips" heading in the article body. Broken float
+  fractions from sites (`0.66666668653488`) are repaired to `2/3` at import.
+  Instagram reels import
   their caption's recipe sections and get a cover frame (og:image, with the embed
   frame as fallback).
 - **Offline covers** — every cover is downloaded at save time and read from
@@ -27,6 +29,9 @@ images, stays available offline after saving.
 - **Themes** — Nord, Catppuccin and Everforest, with a light/dark toggle,
   persisted via DataStore.
 - **Backups** — JSON export/import; covers are re-downloaded after an import.
+- **Share to app** — send any text containing a recipe link to QuickCooking from
+  the Android share sheet; the app opens the import dialog prefilled and starts
+  the import right away (a text with no link shows a snackbar instead).
 - **Auto-update** — checks the project's GitHub releases at most once every
   15 days (plus a manual **Check for updates** button in Settings → About) and
   offers to download and install the newer APK.
