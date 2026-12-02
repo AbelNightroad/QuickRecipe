@@ -7,16 +7,19 @@ images, stays available offline after saving.
 ## Features
 
 - **Home** — 2-column recipe grid sorted by name or cuisine; tap for details,
-  long-press to share or delete. The + button opens a menu: **Manual** entry, or
+  long-press to share or delete. The + button opens a menu: **Manual** entry
+  (title, ingredients, steps, notes, yields/prep/cook times, cuisine), or
   **Import** by pasting a recipe URL into a dialog — parsed, cover downloaded
   and saved straight to your collection.
-- **Discover** — first-page recipe listings from four culinary sites (Recipe Tin
-  Eats, Serious Eats, Aaron and Claire, America's Test Kitchen); one tap fetches
+- **Discover** — first-page recipe listings from six culinary sites (Recipe Tin
+  Eats, Serious Eats, Aaron and Claire, America's Test Kitchen, Pinch of Yum,
+  The Feed Feed); one tap fetches
   the full page, parses the recipe (schema.org JSON-LD) and saves it — cover
-  image included — into your collection. A failing site never blanks the others.
+  image included — into your collection. The grid mixes and shuffles all sites
+  together; a failing site never blanks the others, and pull-to-refresh reloads.
 - **Import** — paste a recipe URL (FAB → **Import**; Instagram captions or any
   JSON-LD recipe page). Notes are picked up too: from the `recipeNotes` JSON-LD
-  property, or from a "Notes" heading in the article body. Instagram reels import
+  property, or from a "Notes"/"Tips" heading in the article body. Instagram reels import
   their caption's recipe sections and get a cover frame (og:image, with the embed
   frame as fallback).
 - **Offline covers** — every cover is downloaded at save time and read from

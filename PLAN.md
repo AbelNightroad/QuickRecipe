@@ -489,7 +489,7 @@ Research (2026-12-01):
   so new optional columns follow the `localCoverPath` precedent
   (`ALTER TABLE … ADD COLUMN` migration 3 → 4).
 
-- [ ] J1. **Sanitize Instagram source URLs**:
+- [x] J1. **Sanitize Instagram source URLs**:
       a) `normalizeInstagramUrl(url): String` top-level beside `isInstagramUrl`
          (same file): keep only `https://www.instagram.com/reel/{ID}/` — accept
          `http(s)://(www.|m.|mobile.)instagram.com` (and `instagr.am`), keep the
@@ -508,23 +508,23 @@ Research (2026-12-01):
       Tests: `normalizeInstagramUrl` table (reel with trash, http, no-www, `p/`,
       `tv/`, non-IG passthrough, embed URL) + importer stores canonical + mapper
       canonicalizes old rows.
-- [ ] J2. **Share icon swap**: convert `svg/008-send.svg` → `res/drawable/ic_send.xml`
+- [x] J2. **Share icon swap**: convert `svg/008-send.svg` → `res/drawable/ic_send.xml`
       (`npx svg2vectordrawable`, F5 pipeline), replace `Octicons.Share16` with
       `Icon(R.drawable.ic_send, …, Modifier.size(18.dp))` in the share
       `DropdownMenuItem` (`MainScreen.kt:145`) — **18dp unchanged**; drop the
       now-unused Octicons import. Commit the user-supplied `svg/008-send.svg` +
       updated `svg/credits`; add the paper-plane line to README **Credits**
       (matching `svg/credits`).
-- [ ] J3. **Inline "Check for updates"**: About card renders one `Row` — version
+- [x] J3. **Inline "Check for updates"**: About card renders one `Row` — version
       text (`weight(1f)`, start) + the check-for-updates control aligned
       bottom-end (same line, bottom-right). Keep it a plain `TextButton` (link-like
       text, **no** filled/tonal button styling — the About card is text-only);
       keep the `Checking` spinner state and `UpToDate` toast behavior.
-- [ ] J4. **Pull-to-refresh on Discover**: wrap the `LazyVerticalGrid` in
+- [x] J4. **Pull-to-refresh on Discover**: wrap the `LazyVerticalGrid` in
       `material3.pulltorefresh.PullToRefreshBox` (`isRefreshing = state.loading`,
       `onRefresh = viewModel::refresh`); first load keeps the existing full-screen
       spinner, subsequent pulls refresh in place. Error state keeps Retry.
-- [ ] J5. **New optional recipe fields**: `yields: String = ""` (e.g. "4 servings"),
+- [x] J5. **New optional recipe fields**: `yields: String = ""` (e.g. "4 servings"),
       `prepTime: String = ""`, `cookTime: String = ""` — threaded through:
       `Recipe` → `RecipeEntity` (+ `MIGRATION_3_4` three `ADD COLUMN … TEXT NOT NULL
       DEFAULT ''`; shared with J1c) → `RecipeMappers` → `BackupSerializer` (defaults
@@ -537,23 +537,27 @@ Research (2026-12-01):
       `prep_time_label`, `cook_time_label`.
       Tests: JSON-LD mapping (yield + durations), backup round-trip with/without
       fields, entity/mapper round-trip, edit-state save mapping.
-- [ ] J6. **Three new Discover sources**: `PinchOfYumSource`
-      (`https://pinchofyum.com/blog`), `TheCozyCookSource`
-      (`https://thecozycook.com/most-popular/`) and `TheFeedFeedSource`
-      (`https://thefeedfeed.com/recipes/top-recipes`) as `HtmlListingSource`
-      subclasses; verify selectors against fetched live HTML during implementation
-      (C1 procedure — fetch page, pick card anchor + img selectors, save trimmed
-      fixture), register all three in `QuickCookingApplication.discoverSources`
-      (order: existing 4 then the new 3). `DiscoverSourcesTest` +3 fixture cases
-      (`fetch()` base-URI + dedupe covered by existing helper).
-- [ ] J7. **Mixed Discover listing**: `DiscoverViewModel.fetchAll()` shuffles the
+- [x] J6. **Two new Discover sources**: `PinchOfYumSource`
+      (`https://pinchofyum.com/blog`, `HtmlListingSource` — `article.post` cards,
+      title `h2 a`, image `img.wp-post-image`) and `TheFeedFeedSource`. **TheCozyCook
+      dropped**: Cloudflare "Just a moment" 403 on every path/UA (user decision).
+      TheFeedFeed's listing HTML is client-rendered (0 cards in the raw response),
+      so it implements `DiscoverSource` directly over the site's public JSON API
+      (`https://api.thefeedfeed.com/api/pages/recipe-feeds/posts` → `data[]` with
+      `title`, `image.url`, `urls.main` → `https://thefeedfeed.com/{urls.main}`,
+      deduped by `sourceUrl`); its article JSON-LD uses `ingredients` instead of
+      `recipeIngredient`, so `JsonLdRecipeImporter` accepts both. Verify selectors
+      against fetched live HTML during implementation (C1 procedure), register both
+      in `QuickCookingApplication.discoverSources` (order: existing 4 then the new
+      2). `DiscoverSourcesTest` +3 fixture cases.
+- [x] J7. **Mixed Discover listing**: `DiscoverViewModel.fetchAll()` shuffles the
       concatenated result (`.shuffled()`) so sources interleave; failure isolation
       unchanged (per-source `runCatching`). Tests: order no longer asserted
       source-by-source — assert size/set (existing tests updated), new case that
       items from ≥2 sources are not grouped contiguously is flaky → instead seed
       nothing, just assert completeness; keep deterministic via injected
       `random: Random` default `Random.Default` if a strict test is wanted.
-- [ ] J8. **Tips → Notes fallback**: `JsonLdRecipeImporter.extractNotes` accepts
+- [x] J8. **Tips → Notes fallback**: `JsonLdRecipeImporter.extractNotes` accepts
       headings whose text is "Notes"/"Note" **or** "Tips"/"Tip"
       (case-insensitive, same `h1`-`h4` + `<p>`-until-next-heading rules); first
       matching heading in document order wins (a real "Notes" section normally
@@ -562,8 +566,8 @@ Research (2026-12-01):
       Instagram importer untouched (captions have no such headings).
       Tests: tips-only fixture → notes populated; Notes+Tips both present →
       Notes content; recipeNotes + Tips heading → recipeNotes.
-- [ ] J9. Verification: `make test-fast` + `make build` release APK.
-- [ ] J10. Version bump 1.6 → **1.7** (code 7 → 8) + docs (ARCHITECTURE: import
+- [x] J9. Verification: `make test-fast` + `make build` release APK.
+- [x] J10. Version bump 1.6 → **1.7** (code 7 → 8) + docs (ARCHITECTURE: import
       URL canonicalization + migration 4, new fields flow, new sources, shuffle,
       pull-to-refresh, tips fallback; README: sources/fields bullets + Credits
       paper-plane line) + PLAN checkboxes — commits local, one per discrete change
