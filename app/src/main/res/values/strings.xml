@@ -43,6 +43,7 @@
     <string name="import_from_url">Import from URL</string>
     <string name="import_url_label">Recipe URL</string>
     <string name="already_imported">This recipe is already in your collection.</string>
+    <string name="shared_no_url">No link found in the shared text.</string>
     <string name="ingredients_label">Ingredients (one per line)</string>
     <string name="steps_label">Steps (one per line)</string>
     <string name="notes_label">Notes (optional)</string>

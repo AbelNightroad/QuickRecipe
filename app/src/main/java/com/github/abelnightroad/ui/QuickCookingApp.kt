@@ -18,6 +18,7 @@ import com.github.abelnightroad.ui.discover.DiscoverScreen
 import com.github.abelnightroad.ui.discover.DiscoverViewModel
 import com.github.abelnightroad.ui.main.MainScreen
 import com.github.abelnightroad.ui.main.MainViewModel
+import com.github.abelnightroad.ui.main.SharedText
 import com.github.abelnightroad.ui.recipe.RecipeEditViewModel
 import com.github.abelnightroad.ui.recipe.RecipeScreen
 import com.github.abelnightroad.ui.settings.SettingsScreen
@@ -27,10 +28,22 @@ import com.github.abelnightroad.ui.update.UpdateDialog
 import com.github.abelnightroad.ui.update.UpdateViewModel
 
 @Composable
-fun QuickCookingApp(application: QuickCookingApplication) {
+fun QuickCookingApp(
+    application: QuickCookingApplication,
+    sharedText: SharedText? = null,
+    onSharedTextConsumed: () -> Unit = {},
+) {
     val prefs by application.userPreferencesRepository.userPreferences
         .collectAsState(UserPreferences())
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Main) }
+    val mainViewModel = viewModel<MainViewModel>(factory = application.viewModelFactory)
+    LaunchedEffect(sharedText) {
+        if (sharedText != null) {
+            screen = Screen.Main
+            mainViewModel.onSharedText(sharedText.text)
+            onSharedTextConsumed()
+        }
+    }
     val updateViewModel = viewModel<UpdateViewModel>(factory = application.viewModelFactory)
     LaunchedEffect(Unit) { updateViewModel.checkForUpdates(force = false) }
 
@@ -46,9 +59,8 @@ fun QuickCookingApp(application: QuickCookingApplication) {
 
             when (val current = screen) {
                 Screen.Main -> {
-                    val viewModel = viewModel<MainViewModel>(factory = application.viewModelFactory)
                     MainScreen(
-                        viewModel = viewModel,
+                        viewModel = mainViewModel,
                         bottomBar = bottomBar,
                         onAddRecipe = { screen = Screen.Recipe() },
                         onEditRecipe = { screen = Screen.Recipe(it.id) },

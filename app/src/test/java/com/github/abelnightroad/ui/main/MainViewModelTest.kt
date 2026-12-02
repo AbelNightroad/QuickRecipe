@@ -155,4 +155,40 @@ class MainViewModelTest {
 
         assertEquals(ImportState.Idle, vm.importState.value)
     }
+
+    @Test
+    fun `onSharedText with a url opens the import dialog`() {
+        vm.onSharedText("Try this one! https://example.com/mapo?ig=share, thanks")
+
+        assertEquals(ShareEvent.OpenImport("https://example.com/mapo?ig=share"), vm.shareEvent.value)
+    }
+
+    @Test
+    fun `onSharedText without a url reports no url`() {
+        vm.onSharedText("just some text, no link at all")
+
+        assertEquals(ShareEvent.NoUrl, vm.shareEvent.value)
+    }
+
+    @Test
+    fun `consumeShareEvent clears the event`() {
+        vm.onSharedText("https://example.com/mapo")
+
+        vm.consumeShareEvent()
+
+        assertEquals(null, vm.shareEvent.value)
+    }
+
+    @Test
+    fun `a shared url imports through the normal flow`() = runTest {
+        vm = MainViewModel(repository, prefs, coverStore, JsonLdRecipeImporter()) { recipeHtml }
+
+        vm.onSharedText("Made this! https://example.com/mapo")
+        val event = vm.shareEvent.value as ShareEvent.OpenImport
+        vm.consumeShareEvent()
+        vm.importFromUrl(event.url)
+
+        assertEquals("Mapo Tofu", repository.current().single().title)
+        assertEquals(ImportState.Done, vm.importState.value)
+    }
 }

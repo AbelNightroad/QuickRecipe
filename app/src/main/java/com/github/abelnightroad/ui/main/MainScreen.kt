@@ -31,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -65,7 +67,30 @@ fun MainScreen(
     var menuRecipe by remember { mutableStateOf<Recipe?>(null) }
     var fabMenu by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
+    var importUrl by remember { mutableStateOf("") }
     val importState by viewModel.importState.collectAsState()
+    val shareEvent by viewModel.shareEvent.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val noUrlMessage = stringResource(R.string.shared_no_url)
+
+    LaunchedEffect(shareEvent) {
+        when (val event = shareEvent) {
+            null -> Unit
+            ShareEvent.NoUrl -> {
+                viewModel.consumeShareEvent()
+                snackbarHostState.showSnackbar(noUrlMessage)
+            }
+            is ShareEvent.OpenImport -> {
+                viewModel.consumeShareEvent()
+                importUrl = event.url
+                showImportDialog = true
+                val alreadyImported = recipes.any { it.sourceUrl == normalizeInstagramUrl(event.url) }
+                if (!alreadyImported && importState == ImportState.Idle) {
+                    viewModel.importFromUrl(event.url)
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -86,6 +111,7 @@ fun MainScreen(
             )
         },
         bottomBar = bottomBar,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             Box {
                 FloatingActionButton(onClick = { fabMenu = true }) {
@@ -105,6 +131,7 @@ fun MainScreen(
                         leadingIcon = { Icon(painterResource(R.drawable.ic_import), contentDescription = null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             fabMenu = false
+                            importUrl = ""
                             showImportDialog = true
                         },
                     )
@@ -194,7 +221,6 @@ fun MainScreen(
     }
 
     if (showImportDialog) {
-        var importUrl by remember { mutableStateOf("") }
         val alreadyImported = recipes.any { it.sourceUrl == normalizeInstagramUrl(importUrl) }
         val importError = (importState as? ImportState.Failed)?.message
         AlertDialog(

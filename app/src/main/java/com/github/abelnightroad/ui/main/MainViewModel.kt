@@ -31,6 +31,12 @@ sealed interface ImportState {
     data object Done : ImportState
 }
 
+/** One-shot outcome of a received share: open the import dialog or tell the user there was no URL. */
+sealed interface ShareEvent {
+    data object NoUrl : ShareEvent
+    data class OpenImport(val url: String) : ShareEvent
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(
     private val repository: RecipeRepository,
@@ -45,6 +51,9 @@ class MainViewModel(
 
     private val _importState = MutableStateFlow<ImportState>(ImportState.Idle)
     val importState: StateFlow<ImportState> = _importState.asStateFlow()
+
+    private val _shareEvent = MutableStateFlow<ShareEvent?>(null)
+    val shareEvent: StateFlow<ShareEvent?> = _shareEvent.asStateFlow()
 
     val recipes: StateFlow<List<Recipe>> =
         _sortKey.flatMapLatest { repository.recipes(it) }
@@ -101,5 +110,16 @@ class MainViewModel(
 
     fun consumeImport() {
         _importState.value = ImportState.Idle
+    }
+
+    /** Routes a shared text payload into the existing import dialog flow. */
+    fun onSharedText(text: String) {
+        _shareEvent.value = extractUrlFromSharedText(text)
+            ?.let { ShareEvent.OpenImport(it) }
+            ?: ShareEvent.NoUrl
+    }
+
+    fun consumeShareEvent() {
+        _shareEvent.value = null
     }
 }
