@@ -156,23 +156,29 @@ fun SettingsScreen(
                     Text(stringResource(R.string.about), style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.about_description))
                     Text(stringResource(R.string.about_import_hint))
-                    if (updateState == UpdateState.Checking) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Text(stringResource(R.string.update_checking), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                        }
-                    } else {
-                        TextButton(
-                            onClick = { updateViewModel.checkForUpdates(force = true) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.check_updates))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.version, stringResource(R.string.app_version)),
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (updateState == UpdateState.Checking) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Text(stringResource(R.string.update_checking), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                            }
+                        } else {
+                            TextButton(onClick = { updateViewModel.checkForUpdates(force = true) }) {
+                                Text(stringResource(R.string.check_updates))
+                            }
                         }
                     }
-                    Text(stringResource(R.string.version, stringResource(R.string.app_version)), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
             }
         }
