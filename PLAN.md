@@ -537,13 +537,14 @@ Research (2026-12-01):
       `prep_time_label`, `cook_time_label`.
       Tests: JSON-LD mapping (yield + durations), backup round-trip with/without
       fields, entity/mapper round-trip, edit-state save mapping.
-- [ ] J6. **Two new Discover sources**: `PinchOfYumSource`
-      (`https://pinchofyum.com/blog`) + `TheCozyCookSource`
-      (`https://thecozycook.com/most-popular/`) as `HtmlListingSource` subclasses;
-      verify selectors against fetched live HTML during implementation (C1
-      procedure — fetch page, pick card anchor + img selectors, save trimmed
-      fixture), register both in `QuickCookingApplication.discoverSources` (order:
-      existing 4 then the new 2). `DiscoverSourcesTest` +2 fixture cases
+- [ ] J6. **Three new Discover sources**: `PinchOfYumSource`
+      (`https://pinchofyum.com/blog`), `TheCozyCookSource`
+      (`https://thecozycook.com/most-popular/`) and `TheFeedFeedSource`
+      (`https://thefeedfeed.com/recipes/top-recipes`) as `HtmlListingSource`
+      subclasses; verify selectors against fetched live HTML during implementation
+      (C1 procedure — fetch page, pick card anchor + img selectors, save trimmed
+      fixture), register all three in `QuickCookingApplication.discoverSources`
+      (order: existing 4 then the new 3). `DiscoverSourcesTest` +3 fixture cases
       (`fetch()` base-URI + dedupe covered by existing helper).
 - [ ] J7. **Mixed Discover listing**: `DiscoverViewModel.fetchAll()` shuffles the
       concatenated result (`.shuffled()`) so sources interleave; failure isolation
@@ -552,12 +553,21 @@ Research (2026-12-01):
       items from ≥2 sources are not grouped contiguously is flaky → instead seed
       nothing, just assert completeness; keep deterministic via injected
       `random: Random` default `Random.Default` if a strict test is wanted.
-- [ ] J8. Verification: `make test-fast` + `make build` release APK.
-- [ ] J9. Version bump 1.6 → **1.7** (code 7 → 8) + docs (ARCHITECTURE: import
+- [ ] J8. **Tips → Notes fallback**: `JsonLdRecipeImporter.extractNotes` accepts
+      headings whose text is "Notes"/"Note" **or** "Tips"/"Tip"
+      (case-insensitive, same `h1`-`h4` + `<p>`-until-next-heading rules); first
+      matching heading in document order wins (a real "Notes" section normally
+      precedes "Tips", so it keeps priority naturally). `recipeNotes` JSON-LD
+      property still wins over both. Reuse of the `notes` field — no schema change.
+      Instagram importer untouched (captions have no such headings).
+      Tests: tips-only fixture → notes populated; Notes+Tips both present →
+      Notes content; recipeNotes + Tips heading → recipeNotes.
+- [ ] J9. Verification: `make test-fast` + `make build` release APK.
+- [ ] J10. Version bump 1.6 → **1.7** (code 7 → 8) + docs (ARCHITECTURE: import
       URL canonicalization + migration 4, new fields flow, new sources, shuffle,
-      pull-to-refresh; README: sources/fields bullets + Credits paper-plane line)
-      + PLAN checkboxes — commits local, one per discrete change
-      (J1, J2, J3, J4, J5, J6, J7, release, docs).
+      pull-to-refresh, tips fallback; README: sources/fields bullets + Credits
+      paper-plane line) + PLAN checkboxes — commits local, one per discrete change
+      (J1, J2, J3, J4, J5, J6, J7, J8, release, docs).
 
 ## K. Share-to-app intake + ingredient fraction fix — version TBD (plan only)
 
