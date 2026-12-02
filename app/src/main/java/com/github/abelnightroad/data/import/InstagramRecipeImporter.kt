@@ -44,7 +44,7 @@ class InstagramRecipeImporter : RecipeImporter {
             cuisine = cuisine,
             notes = split.notes,
             imageUrl = extractCover(doc),
-            sourceUrl = sourceUrl,
+            sourceUrl = normalizeInstagramUrl(sourceUrl),
         )
     }.getOrElse { e ->
         if (e is ImportException) throw e
@@ -280,6 +280,29 @@ fun isInstagramUrl(url: String): Boolean = runCatching {
     host == "instagram.com" || host.endsWith(".instagram.com") ||
         host == "instagr.am" || host.endsWith(".instagr.am")
 }.getOrDefault(false)
+
+private val IG_POST_KINDS = setOf("reel", "p", "tv")
+
+/**
+ * Canonicalizes an Instagram post link to `https://www.instagram.com/{reel|p|tv}/{id}/`,
+ * dropping tracking query/fragment params and host variants (`http`, `m.`, `instagr.am`).
+ * Any other URL (or an unparseable one) is returned trimmed and unchanged.
+ */
+fun normalizeInstagramUrl(url: String): String {
+    val trimmed = url.trim()
+    val uri = runCatching { java.net.URI(trimmed) }.getOrNull() ?: return trimmed
+    val scheme = uri.scheme?.lowercase()
+    if (scheme != "http" && scheme != "https") return trimmed
+    val host = uri.host?.lowercase() ?: return trimmed
+    val isInstagram = host == "instagram.com" || host.endsWith(".instagram.com") ||
+        host == "instagr.am" || host.endsWith(".instagr.am")
+    if (!isInstagram) return trimmed
+    val segments = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
+    if (segments.size < 2) return trimmed
+    val kind = segments[0].lowercase()
+    if (kind !in IG_POST_KINDS) return trimmed
+    return "https://www.instagram.com/$kind/${segments[1]}/"
+}
 
 /** Best-effort extraction of the video cover frame from an Instagram embed page. */
 fun extractEmbedCover(html: String): String? = runCatching {

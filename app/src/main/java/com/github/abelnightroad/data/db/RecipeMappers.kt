@@ -1,5 +1,6 @@
 package com.github.abelnightroad.data.db
 
+import com.github.abelnightroad.data.import.normalizeInstagramUrl
 import com.github.abelnightroad.domain.Recipe
 import java.time.Instant
 
@@ -10,7 +11,7 @@ fun RecipeEntity.toDomain(): Recipe = Recipe(
     steps = steps,
     cuisine = cuisine,
     notes = notes,
-    sourceUrl = sourceUrl,
+    sourceUrl = sourceUrl?.let { normalizeInstagramUrl(it) },
     imageUrl = imageUrl,
     localCoverPath = localCoverPath,
     createdAt = Instant.ofEpochMilli(createdAt),

@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import com.github.abelnightroad.data.db.SortKey
+import com.github.abelnightroad.data.import.normalizeInstagramUrl
 import com.github.abelnightroad.domain.Recipe
 import com.github.abelnightroad.ui.RecipeCoverCard
 import com.github.abelnightroad.R
@@ -194,7 +195,7 @@ fun MainScreen(
 
     if (showImportDialog) {
         var importUrl by remember { mutableStateOf("") }
-        val alreadyImported = recipes.any { it.sourceUrl == importUrl.trim() }
+        val alreadyImported = recipes.any { it.sourceUrl == normalizeInstagramUrl(importUrl) }
         val importError = (importState as? ImportState.Failed)?.message
         AlertDialog(
             onDismissRequest = {

@@ -19,6 +19,19 @@ class InstagramRecipeImporterTest {
     }
 
     @Test
+    fun `stores a canonical source url`() = runTest {
+        val caption = """Simple bowl
+Ingredients:
+1 cup rice
+Method:
+1. Cook the rice"""
+        val html = reelHtml("chef_lee", caption)
+        val recipe = importer.parse(html, "https://www.instagram.com/reel/ABC123/?igsh=trash")
+
+        assertEquals("https://www.instagram.com/reel/ABC123/", recipe.sourceUrl)
+    }
+
+    @Test
     fun `parses reel with section headers and measures`() = runTest {
         val caption = """Rice cooker Soy Miso Salmon 🍄
 1 cup rice + 1 cup water

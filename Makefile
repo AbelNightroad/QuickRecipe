@@ -16,6 +16,7 @@ test:
 test-fast:
 	$(GRADLE) :app:testDebugUnitTest \
 		--tests "com.github.abelnightroad.data.backup.*" \
+		--tests "com.github.abelnightroad.data.db.RecipeMappersTest" \
 		--tests "com.github.abelnightroad.data.discover.*" \
 		--tests "com.github.abelnightroad.data.image.*" \
 		--tests "com.github.abelnightroad.data.import.*" \

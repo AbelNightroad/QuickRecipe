@@ -28,4 +28,33 @@ class RecipeMappersTest {
         assertEquals(recipe.ingredients, restored.ingredients)
         assertEquals(recipe.steps, restored.steps)
     }
+
+    @Test
+    fun `instagram source url is canonicalized on read`() {
+        val recipe = Recipe(
+            title = "T",
+            ingredients = listOf("a"),
+            steps = listOf("b"),
+            sourceUrl = "https://www.instagram.com/reel/ABC/?igsh=trash",
+            createdAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
+
+        assertEquals("https://www.instagram.com/reel/ABC/", recipe.toEntity().toDomain().sourceUrl)
+    }
+
+    @Test
+    fun `non-instagram source url passes through unchanged`() {
+        val recipe = Recipe(
+            title = "T",
+            ingredients = listOf("a"),
+            steps = listOf("b"),
+            sourceUrl = "https://example.com/recipe?x=1",
+            createdAt = Instant.now(),
+            updatedAt = Instant.now(),
+        )
+
+        assertEquals("https://example.com/recipe?x=1", recipe.toEntity().toDomain().sourceUrl)
+        assertEquals(null, recipe.copy(sourceUrl = null).toEntity().toDomain().sourceUrl)
+    }
 }
