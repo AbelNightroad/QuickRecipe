@@ -34,6 +34,9 @@
     <string name="ingredients_title">Ingredients</string>
     <string name="steps_title">Steps</string>
     <string name="notes_title">Notes</string>
+    <string name="yields_label">Yields</string>
+    <string name="prep_time_label">Prep time</string>
+    <string name="cook_time_label">Cook time</string>
     <string name="title_label">Title</string>
     <string name="cuisine_label">Cuisine</string>
     <string name="importing">Importing…</string>

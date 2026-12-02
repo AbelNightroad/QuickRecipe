@@ -89,6 +89,14 @@ class JsonLdRecipeImporter : RecipeImporter {
             ?.takeIf { it.isNotBlank() }
             ?: extractNotes(doc)
 
+        val yields = obj["recipeYield"]
+            ?.asStringList()
+            ?.joinToString(", ")
+            ?.takeIf { it.isNotBlank() }
+            .orEmpty()
+        val prepTime = obj["prepTime"]?.asText()?.let { formatDuration(it) }.orEmpty()
+        val cookTime = obj["cookTime"]?.asText()?.let { formatDuration(it) }.orEmpty()
+
         return Recipe(
             title = name,
             ingredients = ingredients,
@@ -97,7 +105,23 @@ class JsonLdRecipeImporter : RecipeImporter {
             sourceUrl = sourceUrl,
             imageUrl = imageUrl,
             notes = notes,
+            yields = yields,
+            prepTime = prepTime,
+            cookTime = cookTime,
         )
+    }
+
+    /** ISO-8601 durations from schema.org (`PT1H30M`) become `1 h 30 min`; anything else passes through. */
+    private fun formatDuration(value: String): String {
+        val match = ISO_DURATION.matchEntire(value.trim()) ?: return value
+        val hours = match.groupValues[1].toIntOrNull() ?: 0
+        val minutes = match.groupValues[2].toIntOrNull() ?: 0
+        if (hours == 0 && minutes == 0) return value
+        return buildString {
+            if (hours > 0) append("$hours h")
+            if (hours > 0 && minutes > 0) append(' ')
+            if (minutes > 0) append("$minutes min")
+        }
     }
 
     /** Serious Eats style: an `h1`-`h4` "Notes" heading followed by `<p>` blocks until the next heading. */
@@ -170,3 +194,4 @@ class JsonLdRecipeImporter : RecipeImporter {
 }
 
 private val HEADING_TAGS = setOf("h1", "h2", "h3", "h4")
+private val ISO_DURATION = Regex("^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:\\d+S)?$")

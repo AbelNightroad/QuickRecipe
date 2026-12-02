@@ -123,6 +123,41 @@ class JsonLdRecipeImporterTest {
         val recipe = importer.parse(html, "https://example.com/plain")
 
         assertEquals("", recipe.notes)
+        assertEquals("", recipe.yields)
+        assertEquals("", recipe.prepTime)
+        assertEquals("", recipe.cookTime)
+    }
+
+    @Test
+    fun `parses yield and iso durations`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Curry","recipeIngredient":["Rice"],"recipeInstructions":["Cook"],
+             "recipeYield":"6 servings","prepTime":"PT15M","cookTime":"PT1H30M"}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/curry")
+
+        assertEquals("6 servings", recipe.yields)
+        assertEquals("15 min", recipe.prepTime)
+        assertEquals("1 h 30 min", recipe.cookTime)
+    }
+
+    @Test
+    fun `parses array yield and passes unformatted times through`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Curry","recipeIngredient":["Rice"],"recipeInstructions":["Cook"],
+             "recipeYield":["4","6 servings"],"prepTime":"about 30 minutes","cookTime":"PT45M"}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/curry")
+
+        assertEquals("4, 6 servings", recipe.yields)
+        assertEquals("about 30 minutes", recipe.prepTime)
+        assertEquals("45 min", recipe.cookTime)
     }
 
     @Test

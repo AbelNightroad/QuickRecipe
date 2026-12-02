@@ -52,6 +52,23 @@ class RecipeEditViewModelTest {
     }
 
     @Test
+    fun `save maps the meta fields`() = runTest {
+        vm.onTitleChange("Stew")
+        vm.onIngredientsChange("Beef")
+        vm.onStepsChange("Simmer")
+        vm.onYieldsChange("  4 servings ")
+        vm.onPrepTimeChange(" 15 min ")
+        vm.onCookTimeChange(" 2 h ")
+
+        vm.save().getOrThrow()
+
+        val stored = repository.current().first()
+        assertEquals("4 servings", stored.yields)
+        assertEquals("15 min", stored.prepTime)
+        assertEquals("2 h", stored.cookTime)
+    }
+
+    @Test
     fun `save rejects a recipe with blank title`() = runTest {
         vm.onTitleChange("   ")
         vm.onIngredientsChange("Tofu")

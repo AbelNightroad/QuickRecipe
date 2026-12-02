@@ -148,6 +148,22 @@ fun RecipeScreen(
                     )
                 }
 
+                val prepLabel = stringResource(R.string.prep_time_label)
+                val cookLabel = stringResource(R.string.cook_time_label)
+                val yieldsLabel = stringResource(R.string.yields_label)
+                val meta = listOfNotNull(
+                    state.prepTime.takeIf { it.isNotBlank() }?.let { "$prepLabel: $it" },
+                    state.cookTime.takeIf { it.isNotBlank() }?.let { "$cookLabel: $it" },
+                    state.yields.takeIf { it.isNotBlank() }?.let { "$yieldsLabel: $it" },
+                )
+                if (meta.isNotEmpty()) {
+                    Text(
+                        meta.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
                 Section(title = stringResource(R.string.ingredients_title)) {
                     state.ingredientsText.lines().filter { it.isNotBlank() }.forEach {
                         Text("• $it")
@@ -183,6 +199,30 @@ fun RecipeScreen(
                     value = state.cuisine,
                     onValueChange = viewModel::onCuisineChange,
                     label = { Text(stringResource(R.string.cuisine_label)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = state.yields,
+                    onValueChange = viewModel::onYieldsChange,
+                    label = { Text(stringResource(R.string.yields_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = state.prepTime,
+                    onValueChange = viewModel::onPrepTimeChange,
+                    label = { Text(stringResource(R.string.prep_time_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = state.cookTime,
+                    onValueChange = viewModel::onCookTimeChange,
+                    label = { Text(stringResource(R.string.cook_time_label)) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
 

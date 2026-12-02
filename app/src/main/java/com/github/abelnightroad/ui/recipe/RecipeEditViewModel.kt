@@ -21,6 +21,9 @@ data class RecipeEditState(
     val stepsText: String = "",
     val cuisine: String = "",
     val notesText: String = "",
+    val yields: String = "",
+    val prepTime: String = "",
+    val cookTime: String = "",
     val sourceUrl: String = "",
     val imageUrl: String? = null,
     val localCoverPath: String? = null,
@@ -68,6 +71,9 @@ class RecipeEditViewModel(
             stepsText = recipe.steps.joinToString("\n"),
             cuisine = recipe.cuisine.joinToString(", "),
             notesText = recipe.notes,
+            yields = recipe.yields,
+            prepTime = recipe.prepTime,
+            cookTime = recipe.cookTime,
             sourceUrl = recipe.sourceUrl ?: "",
             imageUrl = recipe.imageUrl,
             localCoverPath = recipe.localCoverPath,
@@ -86,6 +92,9 @@ class RecipeEditViewModel(
     fun onStepsChange(value: String) = _state.update { it.copy(stepsText = value) }
     fun onCuisineChange(value: String) = _state.update { it.copy(cuisine = value.toTitleCase()) }
     fun onNotesChange(value: String) = _state.update { it.copy(notesText = value) }
+    fun onYieldsChange(value: String) = _state.update { it.copy(yields = value) }
+    fun onPrepTimeChange(value: String) = _state.update { it.copy(prepTime = value) }
+    fun onCookTimeChange(value: String) = _state.update { it.copy(cookTime = value) }
     fun onImageUrlChange(value: String) = _state.update { it.copy(imageUrl = value.ifBlank { null }) }
 
     suspend fun save(): Result<Long> {
@@ -105,6 +114,9 @@ class RecipeEditViewModel(
             steps = s.stepsText.lines().map { it.trim() }.filter { it.isNotBlank() },
             cuisine = s.cuisine.toCuisineList(),
             notes = s.notesText.trim(),
+            yields = s.yields.trim(),
+            prepTime = s.prepTime.trim(),
+            cookTime = s.cookTime.trim(),
             sourceUrl = s.sourceUrl.takeIf { it.isNotBlank() },
             imageUrl = imageUrl,
             localCoverPath = localCoverPath,
@@ -124,6 +136,9 @@ class RecipeEditViewModel(
                 isSaving = false,
                 error = if (result.isFailure) it.error ?: "Invalid recipe." else null,
                 cuisine = recipe.cuisine.joinToString(", "),
+                yields = recipe.yields,
+                prepTime = recipe.prepTime,
+                cookTime = recipe.cookTime,
                 localCoverPath = if (result.isSuccess) localCoverPath else it.localCoverPath,
                 originalImageUrl = if (result.isSuccess) imageUrl else it.originalImageUrl,
             )
