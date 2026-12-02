@@ -7,6 +7,7 @@ import com.github.abelnightroad.data.import.JsonLdRecipeImporter
 import com.github.abelnightroad.data.repository.FakeRecipeRepository
 import com.github.abelnightroad.domain.Recipe
 import java.io.IOException
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -63,7 +64,8 @@ class DiscoverViewModelTest {
     private fun TestScope.createViewModel(
         sources: List<DiscoverSource>,
         fetchHtml: suspend (String) -> String = { recipeHtml },
-    ): DiscoverViewModel = DiscoverViewModel(repository, importer, coverStore, sources, fetchHtml)
+        random: Random = Random.Default,
+    ): DiscoverViewModel = DiscoverViewModel(repository, importer, coverStore, sources, fetchHtml, random)
 
     private fun TestScope.observe(vm: DiscoverViewModel): Job =
         launch { vm.state.collect {} }
@@ -116,6 +118,32 @@ class DiscoverViewModelTest {
         assertNotNull(state.error)
         assertTrue(state.items.isEmpty())
         assertFalse(state.loading)
+        collector.cancel()
+    }
+
+    @Test
+    fun `shuffled listing keeps every item from every source`() = runTest {
+        val vm = createViewModel(
+            listOf(
+                FakeSource("A", listOf(
+                    DiscoveredRecipe("One", null, "https://a.com/1"),
+                    DiscoveredRecipe("Two", null, "https://a.com/2"),
+                )),
+                FakeSource("B", listOf(
+                    DiscoveredRecipe("Three", null, "https://b.com/3"),
+                    DiscoveredRecipe("Four", null, "https://b.com/4"),
+                )),
+            ),
+            random = Random(42),
+        )
+        val collector = observe(vm)
+        advanceUntilIdle()
+
+        val state = vm.state.value
+        assertEquals(
+            setOf("One", "Two", "Three", "Four"),
+            state.items.map { it.title }.toSet(),
+        )
         collector.cancel()
     }
 

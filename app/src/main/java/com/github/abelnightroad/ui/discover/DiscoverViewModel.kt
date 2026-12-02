@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 data class DiscoverState(
     val loading: Boolean = false,
@@ -36,6 +37,7 @@ class DiscoverViewModel(
     private val coverStore: CoverImageStore,
     private val sources: List<DiscoverSource>,
     private val fetchHtml: suspend (String) -> String = { url -> httpFetchHtml(url) },
+    private val random: Random = Random.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DiscoverState(sourcesConfigured = sources.isNotEmpty()))
@@ -73,7 +75,7 @@ class DiscoverViewModel(
         }.awaitAll()
         val successes = results.mapNotNull { it.getOrNull() }
         if (successes.isEmpty()) throw results.firstNotNullOf { it.exceptionOrNull() }
-        successes.flatten().distinctBy { it.sourceUrl }
+        successes.flatten().distinctBy { it.sourceUrl }.shuffled(random)
     }
 
     fun save(item: DiscoveredRecipe) {
