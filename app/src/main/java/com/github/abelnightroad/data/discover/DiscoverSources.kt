@@ -1,6 +1,11 @@
 package com.github.abelnightroad.data.discover
 
 import com.github.abelnightroad.data.net.fetchHtml as httpFetchHtml
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
@@ -102,4 +107,56 @@ class SeriousEatsSource : HtmlListingSource(
                 sourceUrl = href,
             )
         }
+}
+
+class PinchOfYumSource : HtmlListingSource(
+    "Pinch of Yum",
+    "https://pinchofyum.com/blog",
+) {
+    override fun parse(doc: Document): List<DiscoveredRecipe> =
+        doc.select("article.post").mapNotNull { article ->
+            val link = article.select("h2 a[href]").first() ?: return@mapNotNull null
+            val title = link.text().trim()
+            val href = link.absUrl("href")
+            if (title.isBlank() || href.isBlank()) return@mapNotNull null
+            DiscoveredRecipe(
+                title = title,
+                imageUrl = article.select("img.wp-post-image, img[src]").first()
+                    ?.absUrl("src")?.takeIf { it.isNotBlank() },
+                sourceUrl = href,
+            )
+        }
+}
+
+/**
+ * The top-recipes grid is rendered client-side from the site's own JSON API,
+ * so the listing HTML carries no cards — the API is the source of truth.
+ */
+class TheFeedFeedSource(
+    private val fetchText: suspend (String) -> String = { url -> httpFetchHtml(url) },
+) : DiscoverSource {
+    override val name: String = "The Feed Feed"
+
+    override suspend fun fetch(): List<DiscoveredRecipe> {
+        val root = Json.parseToJsonElement(fetchText(API_URL)).jsonObject
+        val data = root["data"] as? JsonArray ?: return emptyList()
+        return data.mapNotNull { element ->
+            val item = element as? JsonObject ?: return@mapNotNull null
+            val title = item.string("title") ?: return@mapNotNull null
+            val slug = (item["urls"] as? JsonObject)?.let { it.string("main") }
+                ?: return@mapNotNull null
+            DiscoveredRecipe(
+                title = title,
+                imageUrl = (item["image"] as? JsonObject)?.string("url"),
+                sourceUrl = "https://thefeedfeed.com/$slug",
+            )
+        }.distinctBy { it.sourceUrl }
+    }
+
+    private fun JsonObject.string(key: String): String? =
+        (this[key] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+
+    companion object {
+        internal const val API_URL = "https://api.thefeedfeed.com/api/pages/recipe-feeds/posts"
+    }
 }

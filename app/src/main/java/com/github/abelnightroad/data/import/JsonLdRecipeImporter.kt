@@ -61,7 +61,7 @@ class JsonLdRecipeImporter : RecipeImporter {
     private fun mapRecipe(obj: JsonObject, sourceUrl: String, doc: Document): Recipe {
         val name = obj["name"]?.asText()
             ?: throw ImportException("Recipe JSON-LD is missing a name.")
-        val ingredients = obj["recipeIngredient"]
+        val ingredients = (obj["recipeIngredient"] ?: obj["ingredients"])
             ?.asStringList()
             ?.filter { it.isNotBlank() }
             .orEmpty()

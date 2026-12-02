@@ -114,6 +114,69 @@ class DiscoverSourcesTest {
     }
 
     @Test
+    fun `pinch of yum parses article cards with h2 link and wp image`() {
+        val html = """
+            <html><body>
+            <article class="md:grid grid-cols-3 post-230166 post type-post">
+              <div class="col-span-1">
+                <a class="block" href="https://pinchofyum.com/crispy-chicken-caesar-stacks/">
+                  <img class="object-cover wp-post-image" src="https://pinchofyum.com/tachyon/caesar.jpg?resize=800%2C800"/>
+                </a>
+              </div>
+              <div class="col-start-2">
+                <h2><a href="https://pinchofyum.com/crispy-chicken-caesar-stacks/">Crispy Chicken Caesar Stacks</a></h2>
+              </div>
+            </article>
+            <article class="post type-post"><div>No heading here</div></article>
+            </body></html>
+        """.trimIndent()
+
+        val items = PinchOfYumSource().parse(
+            Jsoup.parse(html, "https://pinchofyum.com/blog"),
+        )
+
+        assertEquals(1, items.size)
+        assertEquals("Crispy Chicken Caesar Stacks", items[0].title)
+        assertEquals("https://pinchofyum.com/crispy-chicken-caesar-stacks/", items[0].sourceUrl)
+        assertEquals(
+            "https://pinchofyum.com/tachyon/caesar.jpg?resize=800%2C800",
+            items[0].imageUrl,
+        )
+    }
+
+    @Test
+    fun `feedfeed maps api json entries to cards`() = runTest {
+        val json = """
+            {"current_page":1,"data":[
+              {"title":"Gingerbread Tiramisu Cake",
+               "image":{"url":"https://data.thefeedfeed.com/static/x.jpg"},
+               "urls":{"main":"bakedwithlovebyivy/gingerbread-tiramisu-cake","edit":"x/edit"}},
+              {"title":"No slug","image":null,"urls":null},
+              {"title":"Gingerbread Tiramisu Cake",
+               "image":{"url":"https://data.thefeedfeed.com/static/x.jpg"},
+               "urls":{"main":"bakedwithlovebyivy/gingerbread-tiramisu-cake"}}
+            ]}
+        """.trimIndent()
+
+        val items = TheFeedFeedSource { json }.fetch()
+
+        assertEquals(1, items.size)
+        assertEquals("Gingerbread Tiramisu Cake", items[0].title)
+        assertEquals(
+            "https://thefeedfeed.com/bakedwithlovebyivy/gingerbread-tiramisu-cake",
+            items[0].sourceUrl,
+        )
+        assertEquals("https://data.thefeedfeed.com/static/x.jpg", items[0].imageUrl)
+    }
+
+    @Test
+    fun `feedfeed without a data array yields nothing`() = runTest {
+        val items = TheFeedFeedSource { """{"current_page":1}""" }.fetch()
+
+        assertEquals(0, items.size)
+    }
+
+    @Test
     fun `fetch parses with the listing url as base and drops duplicate cards`() = runTest {
         var requestedUrl: String? = null
         val fetchHtml: suspend (String) -> String = { url ->

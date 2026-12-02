@@ -11,8 +11,10 @@ import com.github.abelnightroad.data.import.isInstagramUrl
 import com.github.abelnightroad.data.discover.AaronAndClaireSource
 import com.github.abelnightroad.data.discover.AmericasTestKitchenSource
 import com.github.abelnightroad.data.discover.DiscoverSource
+import com.github.abelnightroad.data.discover.PinchOfYumSource
 import com.github.abelnightroad.data.discover.RecipeTinEatsSource
 import com.github.abelnightroad.data.discover.SeriousEatsSource
+import com.github.abelnightroad.data.discover.TheFeedFeedSource
 import com.github.abelnightroad.data.image.CoverImageStore
 import com.github.abelnightroad.data.image.FileCoverImageStore
 import com.github.abelnightroad.data.repository.RecipeRepository
@@ -37,6 +39,8 @@ class QuickCookingApplication : Application() {
             SeriousEatsSource(),
             AaronAndClaireSource(),
             AmericasTestKitchenSource(),
+            PinchOfYumSource(),
+            TheFeedFeedSource(),
         )
     }
 

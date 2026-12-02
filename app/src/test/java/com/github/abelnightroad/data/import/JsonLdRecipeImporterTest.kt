@@ -75,6 +75,22 @@ class JsonLdRecipeImporterTest {
     }
 
     @Test
+    fun `accepts the plain ingredients property used by the feedfeed`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Hot Chocolate",
+             "ingredients":["1 1/2 cups whole milk","1/2 cup heavy cream"],
+             "recipeInstructions":[{"@type":"HowToStep","text":"Heat it."}]}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://thefeedfeed.com/u/hot-chocolate")
+
+        assertEquals(listOf("1 1/2 cups whole milk", "1/2 cup heavy cream"), recipe.ingredients)
+        assertEquals(listOf("Heat it."), recipe.steps)
+    }
+
+    @Test
     fun `reads recipeNotes from json ld`() = runTest {
         val html = """
             <script type="application/ld+json">
