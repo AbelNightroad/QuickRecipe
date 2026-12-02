@@ -143,7 +143,7 @@ fun MainScreen(
                         ) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.share)) },
-                                leadingIcon = { Icon(Octicons.Share16, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_send), contentDescription = null, modifier = Modifier.size(18.dp)) },
                                 onClick = {
                                     menuRecipe = null
                                     val intent = Intent(Intent.ACTION_SEND).apply {
