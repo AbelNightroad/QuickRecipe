@@ -124,11 +124,11 @@ class JsonLdRecipeImporter : RecipeImporter {
         }
     }
 
-    /** Serious Eats style: an `h1`-`h4` "Notes" heading followed by `<p>` blocks until the next heading. */
+    /** Serious Eats style: an `h1`-`h4` "Notes"/"Tips" heading followed by `<p>` blocks until the next heading. */
     private fun extractNotes(doc: Document): String {
         val heading = doc.select("h1, h2, h3, h4").firstOrNull { element ->
             val text = element.text().trim()
-            text.equals("Notes", ignoreCase = true) || text.equals("Note", ignoreCase = true)
+            NOTES_HEADINGS.any { it.equals(text, ignoreCase = true) }
         } ?: return ""
         val paragraphs = mutableListOf<String>()
         var sibling = heading.nextElementSibling()
@@ -194,4 +194,5 @@ class JsonLdRecipeImporter : RecipeImporter {
 }
 
 private val HEADING_TAGS = setOf("h1", "h2", "h3", "h4")
+private val NOTES_HEADINGS = setOf("Notes", "Note", "Tips", "Tip")
 private val ISO_DURATION = Regex("^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:\\d+S)?$")

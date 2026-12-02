@@ -129,6 +129,65 @@ class JsonLdRecipeImporterTest {
     }
 
     @Test
+    fun `falls back to a tips heading when there is no notes section`() = runTest {
+        val html = """
+            <html><head>
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Roast Chicken","recipeIngredient":["Chicken"],"recipeInstructions":["Roast"]}
+            </script>
+            </head><body>
+            <h3>Tips</h3>
+            <p>Rest the bird for ten minutes before carving.</p>
+            <h3>Storage</h3>
+            <p>Not a tip.</p>
+            </body></html>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/tips")
+
+        assertEquals("Rest the bird for ten minutes before carving.", recipe.notes)
+    }
+
+    @Test
+    fun `notes section wins when both notes and tips headings exist`() = runTest {
+        val html = """
+            <html><head>
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Stew","recipeIngredient":["Beef"],"recipeInstructions":["Simmer"]}
+            </script>
+            </head><body>
+            <h2>Notes</h2>
+            <p>The real note.</p>
+            <h2>Tips</h2>
+            <p>The tip text.</p>
+            </body></html>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/both")
+
+        assertEquals("The real note.", recipe.notes)
+    }
+
+    @Test
+    fun `recipeNotes wins over a tips heading`() = runTest {
+        val html = """
+            <html><head>
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Cake","recipeIngredient":["Flour"],"recipeInstructions":["Bake"],
+             "recipeNotes":"From the JSON-LD."}
+            </script>
+            </head><body>
+            <h2>Tips</h2>
+            <p>From the body.</p>
+            </body></html>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/priority")
+
+        assertEquals("From the JSON-LD.", recipe.notes)
+    }
+
+    @Test
     fun `notes default to empty when absent`() = runTest {
         val html = """
             <script type="application/ld+json">
