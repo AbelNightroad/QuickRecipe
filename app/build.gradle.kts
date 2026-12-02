@@ -14,8 +14,8 @@ plugins {
 }
 
 // Bump with every feature/fix batch (see ARCHITECTURE.md commit conventions).
-val appVersionCode = 7
-val appVersionName = "1.6"
+val appVersionCode = 8
+val appVersionName = "1.7"
 
 android {
     namespace = "com.github.abelnightroad"
