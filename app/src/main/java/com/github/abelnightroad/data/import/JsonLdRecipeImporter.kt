@@ -10,6 +10,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.parser.Parser
@@ -64,6 +66,7 @@ class JsonLdRecipeImporter : RecipeImporter {
         val ingredients = (obj["recipeIngredient"] ?: obj["ingredients"])
             ?.asStringList()
             ?.filter { it.isNotBlank() }
+            ?.map { normalizeIngredientFractions(it) }
             .orEmpty()
 
         val steps = obj["recipeInstructions"]
@@ -196,3 +199,35 @@ class JsonLdRecipeImporter : RecipeImporter {
 private val HEADING_TAGS = setOf("h1", "h2", "h3", "h4")
 private val NOTES_HEADINGS = setOf("Notes", "Note", "Tips", "Tip")
 private val ISO_DURATION = Regex("^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:\\d+S)?$")
+private val LONG_DECIMAL = Regex("""\d+\.\d{5,}""")
+private val FRACTION_DENOMINATORS = intArrayOf(2, 3, 4, 6, 8)
+
+/**
+ * Site JSON-LD sometimes ships float32 expansions of fractions
+ * (`0.66666668653488 cup` instead of `2/3 cup`) — there is no math in the app,
+ * so the artifact is repaired here at import time. Tokens with 5+ decimals that
+ * sit within `1e-4` of an integer or a `k/d` fraction (d in 2/3/4/6/8) are
+ * rewritten; genuine decimals (`1.5`, `1.25`) and short decimals pass through.
+ */
+fun normalizeIngredientFractions(line: String): String =
+    LONG_DECIMAL.replace(line) { match -> commonFraction(match.value) ?: match.value }
+
+private fun commonFraction(token: String): String? {
+    // `1.50000` is a genuine decimal wearing extra zeros — leave it alone.
+    if (token.trimEnd('0').substringAfter('.', "").length <= 4) return null
+    val value = token.toDoubleOrNull() ?: return null
+    val nearestInt = value.roundToInt()
+    if (abs(value - nearestInt) <= 1e-4) return nearestInt.toString()
+    for (denominator in FRACTION_DENOMINATORS) {
+        val numerator = (value * denominator).roundToInt()
+        if (numerator <= 0 || abs(value - numerator.toDouble() / denominator) > 1e-4) continue
+        val whole = numerator / denominator
+        val rest = numerator % denominator
+        return when {
+            whole == 0 -> "$rest/$denominator"
+            rest == 0 -> "$whole"
+            else -> "$whole $rest/$denominator"
+        }
+    }
+    return null
+}

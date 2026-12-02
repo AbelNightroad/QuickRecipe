@@ -75,6 +75,42 @@ class JsonLdRecipeImporterTest {
     }
 
     @Test
+    fun `float32 fraction artifacts become common fractions`() {
+        assertEquals("2/3 cup milk", normalizeIngredientFractions("0.66666668653488 cup milk"))
+        assertEquals("1 2/3 cups flour", normalizeIngredientFractions("1.66666662473679 cups flour"))
+        assertEquals("Stir in 1/3 tsp salt", normalizeIngredientFractions("Stir in 0.33333334326744 tsp salt"))
+    }
+
+    @Test
+    fun `near-integer artifacts collapse to the integer`() {
+        assertEquals("2 cups", normalizeIngredientFractions("2.00000019 cups"))
+    }
+
+    @Test
+    fun `genuine decimals and plain numbers pass through`() {
+        assertEquals("1.5 cups water", normalizeIngredientFractions("1.5 cups water"))
+        assertEquals("1.25 tsp vanilla", normalizeIngredientFractions("1.25 tsp vanilla"))
+        assertEquals("1.50000 cups water", normalizeIngredientFractions("1.50000 cups water"))
+        assertEquals("2 cups flour", normalizeIngredientFractions("2 cups flour"))
+        assertEquals("a pinch of salt", normalizeIngredientFractions("a pinch of salt"))
+    }
+
+    @Test
+    fun `import repairs float32 ingredients in the recipe`() = runTest {
+        val html = """
+            <script type="application/ld+json">
+            {"@type":"Recipe","name":"Batter",
+             "recipeIngredient":["0.66666668653488 cup milk","1.5 cups flour"],
+             "recipeInstructions":["Mix"]}
+            </script>
+        """.trimIndent()
+
+        val recipe = importer.parse(html, "https://example.com/batter")
+
+        assertEquals(listOf("2/3 cup milk", "1.5 cups flour"), recipe.ingredients)
+    }
+
+    @Test
     fun `accepts the plain ingredients property used by the feedfeed`() = runTest {
         val html = """
             <script type="application/ld+json">
