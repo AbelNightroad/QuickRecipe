@@ -25,6 +25,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +64,7 @@ fun DiscoverScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         when {
-            state.loading -> Box(
+            state.loading && state.items.isEmpty() -> Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center,
             ) { CircularProgressIndicator() }
@@ -93,20 +94,26 @@ fun DiscoverScreen(
                 contentAlignment = Alignment.Center,
             ) { Text(stringResource(R.string.discover_no_recipes)) }
 
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            else -> PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
-                items(state.items, key = { it.sourceUrl }) { item ->
-                    DiscoverCard(
-                        item = item,
-                        saved = item.sourceUrl in state.savedSourceUrls,
-                        saving = item.sourceUrl in state.savingUrls,
-                        onSave = { viewModel.save(item) },
-                    )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(state.items, key = { it.sourceUrl }) { item ->
+                        DiscoverCard(
+                            item = item,
+                            saved = item.sourceUrl in state.savedSourceUrls,
+                            saving = item.sourceUrl in state.savingUrls,
+                            onSave = { viewModel.save(item) },
+                        )
+                    }
                 }
             }
         }
