@@ -559,6 +559,62 @@ Research (2026-12-01):
       + PLAN checkboxes — commits local, one per discrete change
       (J1, J2, J3, J4, J5, J6, J7, release, docs).
 
+## K. Share-to-app intake + ingredient fraction fix — version TBD (plan only)
+
+Research (2026-12-02):
+
+- `MainActivity` exposes only `MAIN`/`LAUNCHER` — no `ACTION_SEND` handling
+  anywhere; imports run exclusively from the Home FAB dialog via
+  `MainViewModel.importFromUrl` (its `ImportState` drives the dialog UI: spinner,
+  inline error, close-on-done) with the duplicate-source guard applied in the
+  dialog before confirming.
+- **No numeric parsing or arithmetic exists in app source** (grepped:
+  `toDouble`/`toFloat`/`BigDecimal`/division on ingredient strings — nothing).
+  Ingredients are stored and rendered verbatim. The reported
+  `0.66666668653488` is the float32 expansion of 2/3, so it arrives **already
+  mangled inside the source data** (site-generated JSON-LD `recipeIngredient`
+  string), not computed by the app — the fix belongs at import sanitation, not in
+  the UI.
+
+- [ ] K1. **Receive shared text** (`ACTION_SEND`, `text/plain` only):
+      a) Manifest: intent filter on `.MainActivity` — action `android.intent.action.SEND`,
+         `android:mimeType="text/plain"`, category `DEFAULT`. App appears in the
+         Android share sheet for text; other mime types never match.
+      b) `android:launchMode="singleTask"` + `onNewIntent()` (plus cold-start
+         `intent` in `onCreate`) so sharing into an already-running app reuses the
+         instance; read `Intent.EXTRA_TEXT` as `String?`, ignore anything else.
+      c) `extractUrlFromSharedText(text): String?` (top-level, testable): first
+         `https?://` match with trailing `.,;:!?)\]"'` stripped; `null` if none.
+         No URL → Snackbar `shared_no_url` ("No link found in the shared text").
+      d) Route the extracted URL into the **existing import flow**: set it as the
+         pending URL so the Home import dialog opens prefilled and starts
+         immediately — reuses `ImportState` (spinner / error / close-on-done) and
+         the duplicate-source guard, no second import pipeline.
+      e) Tests: extraction table (bare URL, URL mid-sentence with trailing
+         punctuation, multiple URLs → first, no URL, `http` vs `https`, `null`
+         extra) + ViewModel: shared text → dialog pending → import
+         success/failure/duplicate. `make test-fast` green.
+- [ ] K2. **Fraction ingredient sanitation**:
+      a) Research first: get the failing recipe URL from the user (or reproduce
+         against the sites' live JSON-LD) and save it as a test fixture — confirms
+         the value arrives in `recipeIngredient` (expected; no app-side math
+         exists) and pins the exact artifact.
+      b) `normalizeIngredientFractions(line: String)` used by `JsonLdRecipeImporter`
+         per ingredient line (same choke-point idea as `sanitize()`; Instagram
+         captions are literal text → untouched): rewrite any token matching
+         `\d+\.\d{5,}` that lies within `1e-4` of a common fraction
+         (denominators 2/3/4/6/8, or an integer) as `n/d` —
+         `0.66666668653488 cup` → `2/3 cup`, `2.00000019` → `2`.
+         Genuine decimals (`1.5`, `1.25`) and short decimals untouched.
+      c) Tests: table above (float→fraction, integer cleanup, `1.5` unchanged,
+         mid-line token, no-match passthrough) + fixture-based import case from
+         (a).
+- [ ] K3. Verification: `make test-fast` + `make build` release APK.
+- [ ] K4. Version + docs + commits: version decided with the user at
+      implementation time (bundle with J → still 1.7/code 8, otherwise 1.8/code 9);
+      ARCHITECTURE (share intake path, fraction sanitation), README (share-to-app
+      bullet) — local commits, one per discrete change (K1, K2, release, docs).
+
 ## Definition of done
 
 - [x] All checkboxes above checked; `make test-fast` green on JDK 27 (111 tests; the Robolectric subset needs JDK ≤ 21) and `make build` produces a release APK.
